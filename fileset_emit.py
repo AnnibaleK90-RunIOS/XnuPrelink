@@ -141,6 +141,13 @@ def rebase_collection(cache, base, closure=None, early_security_init=None, roots
             # A dependency is loaded for its code. Its drivers would match this board's device tree
             # (cpu, pmgr, platform expert) and start against hardware they were not written for.
             dropped_personalities.append(entry['CFBundleIdentifier'])
+        if closure is not None and isinstance(entry.get('IOKitPersonalities'), dict):
+            personalities = entry['IOKitPersonalities']
+            for name in list(personalities):
+                item = personalities[name]
+                target = isinstance(item, dict) and (item.get('CFBundleIdentifierKernel') or item.get('CFBundleIdentifier'))
+                if isinstance(target, str) and target not in closure and target != 'com.apple.kernel' and not target.startswith('com.apple.kpi.'):
+                    del personalities[name]
         for root in roots or ():
             if root.startswith('!') and root[1:] in (entry.get('OSBundleLibraries') or {}):
                 del entry['OSBundleLibraries'][root[1:]]

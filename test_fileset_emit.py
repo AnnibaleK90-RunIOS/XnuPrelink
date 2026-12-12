@@ -149,6 +149,43 @@ class FilesetEmitTests(unittest.TestCase):
         self.assertEqual(struct.unpack_from('<Q', rebased.data, 0x3300 + 156)[0], base + 0x1000)
         self.assertEqual(struct.unpack_from('<Q', original.data, 0x3300 + 156)[0], original.base + 0x1000)
 
+    def test_rebase_collection_prunes_dangling_personalities_outside_closure(self):
+        original = collection_fixture()
+        segment, metadata = prelink_info(original)
+        metadata['_PrelinkInfoDictionary'].append({
+            'CFBundleIdentifier': 'codeless.topcase',
+            'OSBundleLibraries': {'a': '1'},
+            '_PrelinkExecutableLoadAddr': (1 << 63) - 1,
+            'IOKitPersonalities': {
+                'KeepKext': {'CFBundleIdentifier': 'a'},
+                'KeepKernel': {'CFBundleIdentifier': 'com.apple.kpi.iokit'},
+                'KeepBaseKernel': {'CFBundleIdentifier': 'com.apple.kernel'},
+                'DropActuator': {'CFBundleIdentifier': 'b'},
+                'DropKernelTarget': {'CFBundleIdentifier': 'a', 'CFBundleIdentifierKernel': 'b'},
+            },
+        })
+        raw = bytearray(original.data)
+        xml = plistlib.dumps(metadata) + b'\0'
+        begin, size = segment['fileoff'], segment['filesize']
+        raw[begin:begin + size] = xml + bytes(size - len(xml))
+        cache = Image(bytes(raw))
+
+        roots = ['a', 'codeless.topcase']
+        closure = dependency_closure(cache, roots)
+        self.assertNotIn('b', closure)
+        rebased, _, _ = rebase_collection(cache, cache.base, closure=closure, roots=roots)
+        _, rebased_meta = prelink_info(rebased)
+        entries = {e['CFBundleIdentifier']: e for e in rebased_meta['_PrelinkInfoDictionary']}
+        self.assertIn('codeless.topcase', entries)
+        self.assertEqual(
+            set(entries['codeless.topcase']['IOKitPersonalities'].keys()),
+            {'KeepKext', 'KeepKernel', 'KeepBaseKernel'},
+        )
+        unfiltered, _, _ = rebase_collection(cache, cache.base, closure=None, roots=roots)
+        _, unfiltered_meta = prelink_info(unfiltered)
+        unfiltered_entries = {e['CFBundleIdentifier']: e for e in unfiltered_meta['_PrelinkInfoDictionary']}
+        self.assertIn('DropActuator', unfiltered_entries['codeless.topcase']['IOKitPersonalities'])
+
     def test_missing_dependency_is_not_silently_ignored(self):
         with self.assertRaisesRegex(ValueError, 'Missing prelink dependency'):
             dependency_closure(collection_fixture(), ['missing'])
