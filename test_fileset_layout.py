@@ -3,7 +3,8 @@ import struct
 from types import SimpleNamespace
 import unittest
 
-from fileset_layout import split_references, encode_uleb, relocate_native, relocate_original_stubs, Layout
+from fileset_layout import (split_references, encode_uleb, relocate_native, relocate_original_stubs,
+                            Layout, detect_page_size)
 
 
 def records(groups):
@@ -111,9 +112,10 @@ class SplitSegmentTests(unittest.TestCase):
 
 
 class TextPlacementTests(unittest.TestCase):
-    """Native __TEXT is placed by its sections and mapped as whole 4 KiB pages below the next retained segment."""
-    def layout(self, section_end, next_kext):
+    """Native __TEXT is placed by its sections and mapped as whole kernel pages below the next retained segment."""
+    def layout(self, section_end, next_kext, page_size=0x1000):
         layout = object.__new__(Layout)
+        layout.page_size = page_size
         layout.native = SimpleNamespace(
             segments=[{'name': '__TEXT', 'va': 0x7004000, 'size': 0x1dc000, 'fileoff': 0, 'filesize': 0x1dc000},
                       {'name': '__DATA', 'va': 0x9000000, 'size': 0x8000, 'fileoff': 0x200000, 'filesize': 0x8000}],
@@ -126,21 +128,55 @@ class TextPlacementTests(unittest.TestCase):
         return layout
 
     def place(self, layout):
-        used = layout.used('__TEXT')
-        layout.reserve('__TEXT', layout.hole('__PRELINK_TEXT', used))
-        room = layout.room('__PRELINK_TEXT', layout.placements['__TEXT'])
-        layout.mapped = {'__TEXT': min(layout.segment('__TEXT')['size'], room // 0x1000 * 0x1000)}
-        return used, room
+        return layout.place_text()
 
     def test_sections_fit_where_the_padded_segment_does_not(self):
-        layout = self.layout(section_end=0x1d80a8, next_kext=0x1db750)
+        layout = self.layout(section_end=0x1d80a8, next_kext=0x1db750, page_size=0x1000)
         used, room = self.place(layout)
         self.assertEqual((used, room), (0x1d80a8, 0x1db750))
         self.assertEqual(layout.placements['__TEXT'], 0x104000)
-        self.assertEqual(layout.span('__TEXT'), 0x1db000)          # whole pages, below the kext
+        self.assertEqual(layout.span('__TEXT'), 0x1db000)          # whole 4 KiB pages, below the kext
         self.assertEqual(layout.end('__TEXT'), 0x104000 + 0x1db000)
         self.assertEqual(layout.span('__DATA'), 0x8000)            # other segments keep their size
         self.assertEqual(layout.used('__DATA'), 0x10)
+
+    def test_16k_text_never_shares_16k_page_with_adjacent_retained_kext(self):
+        # 0x1d80a8 needs 0x1dc000 of 16 KiB pages, which would overlap a kext starting at +0x1db750.
+        layout = self.layout(section_end=0x1d80a8, next_kext=0x1db750, page_size=0x4000)
+        used, room = self.place(layout)
+        self.assertEqual(used, 0x1d80a8)
+        self.assertEqual(layout.placements['__TEXT'], 0x300000)    # skips too-tight hole, places after kext
+        self.assertEqual(layout.span('__TEXT'), 0x1dc000)
+        # When no later hole exists, 16 KiB placement refuses the hole rather than sharing a 16 KiB page.
+        tight = self.layout(section_end=0x1d80a8, next_kext=0x1db750, page_size=0x4000)
+        tight.roots['__PRELINK_TEXT']['size'] = 0x200000
+        with self.assertRaisesRegex(ValueError, 'No room'):
+            self.place(tight)
+        # When sections fit in whole 16 KiB pages below the next kext, span rounds down to 16 KiB.
+        fits = self.layout(section_end=0x1d70a8, next_kext=0x1db750, page_size=0x4000)
+        self.place(fits)
+        self.assertEqual(fits.placements['__TEXT'], 0x104000)
+        self.assertEqual(fits.span('__TEXT'), 0x1d8000)
+        self.assertLess((fits.end('__TEXT') - 1) // 0x4000, (0x104000 + 0x1db750) // 0x4000)
+
+    def test_detect_page_size_infers_4k_and_16k_from_headers(self):
+        seg16 = SimpleNamespace(segments=[{'name': '__TEXT', 'va': 0x7004000, 'size': 0x10000}])
+        seg4 = SimpleNamespace(segments=[{'name': '__TEXT', 'va': 0x7004000, 'size': 0x5000}])
+        self.assertEqual(detect_page_size(None, seg16), 0x4000)
+        self.assertEqual(detect_page_size(None, seg4), 0x1000)
+        # Chained fixups table takes precedence over segment alignment.
+        blob = bytearray(0x100)
+        struct.pack_into('<II', blob, 8, 32, 64)                   # LC_DYLD_CHAINED_FIXUPS dataoff=32
+        struct.pack_into('<7I', blob, 32, 0, 28, 28, 28, 0, 1, 0)  # starts_offset=28 -> table=60
+        struct.pack_into('<2I', blob, 60, 1, 8)                    # 1 segment, rel=8 -> entry=68
+        struct.pack_into('<IHHQIH', blob, 68, 24, 0x4000, 8, 0, 0, 1)
+        fixup16 = SimpleNamespace(data=bytes(blob), command=lambda c: (0, 16) if c == 0x80000034 else None,
+                                  segments=seg4.segments)
+        self.assertEqual(detect_page_size(None, fixup16), 0x4000)
+        struct.pack_into('<IHHQIH', blob, 68, 24, 0x1000, 8, 0, 0, 1)
+        fixup4 = SimpleNamespace(data=bytes(blob), command=lambda c: (0, 16) if c == 0x80000034 else None,
+                                 segments=seg16.segments)
+        self.assertEqual(detect_page_size(None, fixup4), 0x1000)
 
     def test_a_segment_with_room_keeps_its_linked_size(self):
         layout = self.layout(section_end=0x1d80a8, next_kext=0x1e0000)

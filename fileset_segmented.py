@@ -32,7 +32,8 @@ class SegmentedEmit(Emit):
         return self.layout.translate(native)
 
     def place_kernel(self):
-        self.layout = Layout(self.cache, self.native, self.closure)
+        self.layout = Layout(self.cache, self.native, self.closure, page_size=getattr(self, 'page_size', None))
+        self.report['page_size'] = self.layout.page_size
         self.report['segment_layout'] = self.layout.describe()
         self.fileoff = self.layout.placements['__TEXT'] - self.cache.base
         self.data.extend(bytes(self.layout.size - len(self.data)))
