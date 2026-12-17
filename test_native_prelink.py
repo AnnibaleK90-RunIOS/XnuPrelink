@@ -128,6 +128,10 @@ class NativePrelinkTests(unittest.TestCase):
     def test_refuse_misaligned_slide(self):
         with self.assertRaisesRegex(ValueError, '4K alignment'):
             plan(*fixture(), ['test.a'], 1)
+        with self.assertRaisesRegex(ValueError, '16K alignment'):
+            plan(*fixture(), ['test.a'], 0x1000, page_size=0x4000)
+        report = plan(*fixture(), ['test.a'], 0x4000, page_size=0x4000)
+        self.assertEqual(report['page_size'], 0x4000)
 
     def test_refuse_arm64e(self):
         data = bytearray(fixture()[0]); struct.pack_into('<I', data, 8, 2)

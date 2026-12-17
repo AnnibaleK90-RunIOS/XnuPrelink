@@ -127,9 +127,14 @@ def unique_kernel_binding(address, original_exports, native_by_name):
     return next(iter(choices))
 
 
-def plan(native_data, original_data, roots, slide):
-    if slide % 4096:
-        raise ValueError('Rebasing must preserve native 4K alignment')
+VALID_PAGE_SIZES = (4096, 16384)
+
+
+def plan(native_data, original_data, roots, slide, page_size=4096):
+    if page_size not in VALID_PAGE_SIZES:
+        raise ValueError(f'Unsupported page size: {page_size:#x}')
+    if slide % page_size:
+        raise ValueError(f'Rebasing must preserve native {page_size // 1024}K alignment')
     native, original = macho(native_data), macho(original_data)
     if native['kind'] != 2 or original['kind'] != 2:
         raise ValueError('Expected MH_EXECUTE kernel images')
@@ -239,7 +244,7 @@ def plan(native_data, original_data, roots, slide):
                         'va': start + slide, 'size': end - start})
     return {'native_sha256': hashlib.sha256(native_data).hexdigest(),
             'original_sha256': hashlib.sha256(original_data).hexdigest(),
-            'slide': slide, 'components': sorted(selected - codeless),
+            'slide': slide, 'page_size': page_size, 'components': sorted(selected - codeless),
             'codeless_components': sorted(codeless), 'kernel_interfaces': sorted(interfaces),
             'pointer_counts': dict(Counter(binding['kind'] for binding in bindings)),
             'extents': extents, 'bindings': bindings, 'images_modified': False,
@@ -252,9 +257,11 @@ def main():
     parser.add_argument('--prelinked', required=True, type=Path)
     parser.add_argument('--root', required=True, action='append')
     parser.add_argument('--slide', required=True, type=lambda value: int(value, 0))
+    parser.add_argument('--page-size', type=lambda value: int(value, 0), choices=VALID_PAGE_SIZES, default=4096,
+                        help='target kernel page size in bytes (4096 or 16384)')
     parser.add_argument('--output', required=True, type=Path)
     args = parser.parse_args()
-    report = plan(args.kernel.read_bytes(), args.prelinked.read_bytes(), args.root, args.slide)
+    report = plan(args.kernel.read_bytes(), args.prelinked.read_bytes(), args.root, args.slide, page_size=args.page_size)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps({key: report[key] for key in ('components', 'kernel_interfaces', 'pointer_counts', 'loadable')}, indent=2))
