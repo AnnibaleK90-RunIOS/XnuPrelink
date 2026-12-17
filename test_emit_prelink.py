@@ -202,6 +202,11 @@ class EmitTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Expected one empty native'):
             emit(native, original, ['test.component'], 0x4000)
 
+    def test_16k_alignment_rejects_4k_only_coalesced_segments(self):
+        native, original = images()
+        with self.assertRaisesRegex(ValueError, '16K alignment'):
+            emit(native, original, ['test.component'], 0x4000, page_size=0x4000)
+
 
 if __name__ == '__main__':
     unittest.main()

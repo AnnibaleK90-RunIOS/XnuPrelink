@@ -252,9 +252,10 @@ class ChainReader:
 
 
 class Emit:
-    def __init__(self, cache, native, pairs, closure=None):
+    def __init__(self, cache, native, pairs, closure=None, page_size=None):
         self.data = bytearray(cache.data)
         self.cache, self.native, self.pairs = cache, native, pairs
+        self.page_size = page_size
         _, at = cache.entries['com.apple.kernel']
         self.old = Image(bytes(cache.data), at)
         self.old_ranges = ranges(self.old.segments)
@@ -695,7 +696,7 @@ def validate_map(raw, native_data, payload):
     return expected
 
 
-def emit_images(raw, native_data, payload, roots, stub_symbol=None, early_security_init=None):
+def emit_images(raw, native_data, payload, roots, stub_symbol=None, early_security_init=None, page_size=None):
     inputs = validate_map(raw, native_data, payload)
     from fileset_match import MATCHER_VERSION, matcher_signature
     from fileset_names import expected_signature
@@ -715,7 +716,7 @@ def emit_images(raw, native_data, payload, roots, stub_symbol=None, early_securi
         cache, native.base, closure, early_security_init, set(roots))
     pairs = {(address + collection_slide) & MASK64: target for address, target in pairs.items()}
     from fileset_segmented import SegmentedEmit
-    emit = SegmentedEmit(cache, native, pairs, closure)
+    emit = SegmentedEmit(cache, native, pairs, closure, page_size=page_size)
     emit.site_pairs = reviewed_sites(inputs, native, collection_slide)
     emit.stub, emit.stubbed = None, defaultdict(Counter)
     emit.old_starts = set(emit.old.function_starts())
@@ -747,6 +748,7 @@ def emit_images(raw, native_data, payload, roots, stub_symbol=None, early_securi
         'stub_symbol': stub_symbol,
         'personalities_dropped': dropped_personalities,
         'early_security_init': {k: hex(v) for k, v in (early_security_init or {}).items()},
+        'page_size': emit.layout.page_size,
         'missing_address_space': 'output collection',
         'mapping_complete': not bool(emit.missing), 'runtime_qualified': False, 'loadable': False,
         'candidate_bytes': len(image), 'candidate_sha256': hashlib.sha256(image).hexdigest(),
@@ -797,6 +799,8 @@ def main():
                         help='native function that receives calls to unmapped original kernel functions')
     parser.add_argument('--early-security-init', action='append', default=[], metavar='BUNDLE=ORIGINAL_VA',
                         help='original registration routine OSKext runs after this component starts')
+    parser.add_argument('--page-size', type=lambda value: int(value, 0), choices=(0x1000, 0x4000), default=None,
+                        help='target kernel page size in bytes (4096 or 16384; auto-detected by default)')
     args = parser.parse_args()
     early = {}
     for item in args.early_security_init:
@@ -804,7 +808,7 @@ def main():
         early[identifier] = int(address, 0)
     payload = json.loads(Path(args.map).read_text())
     image, report = emit_images(Path(args.kernelcache).read_bytes(), Path(args.native).read_bytes(),
-                                payload, args.root, args.unmapped_stub, early)
+                                payload, args.root, args.unmapped_stub, early, page_size=args.page_size)
     report.update(kernelcache=str(Path(args.kernelcache).resolve()), native=str(Path(args.native).resolve()),
                   map=str(Path(args.map).resolve()))
     write_candidate(image, report, args.output, args.report or Path(args.output).with_suffix('.json'),

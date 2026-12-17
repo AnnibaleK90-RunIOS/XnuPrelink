@@ -28,8 +28,8 @@ COALESCED = {'__PRELINK_TEXT': '__TEXT', '__PLK_TEXT_EXEC': '__TEXT_EXEC',
              '__PLK_DATA_CONST': '__DATA_CONST', '__PRELINK_DATA': '__DATA'}
 
 
-def align(value):
-    return (value + 4095) & ~4095
+def align(value, page_size=4096):
+    return (value + page_size - 1) & ~(page_size - 1)
 
 
 def to_xml(value):
@@ -104,7 +104,7 @@ def instruction_inventory(original_data, parent, modules):
                     continue
                 target, page = decoded
                 if page:
-                    internal = any((s['va'] & ~4095) <= target < align(s['va'] + s['size']) for s in extents)
+                    internal = any((s['va'] & ~4095) <= target < align(s['va'] + s['size'], 4096) for s in extents)
                 else:
                     internal = any(s['va'] <= target < s['va'] + s['size'] for s in extents)
                 if not internal:
@@ -114,8 +114,8 @@ def instruction_inventory(original_data, parent, modules):
             'register_dataflow_qualified': False}
 
 
-def emit(native_data, original_data, roots, slide, early_security_init=None):
-    report = plan(native_data, original_data, roots, slide)
+def emit(native_data, original_data, roots, slide, early_security_init=None, page_size=4096):
+    report = plan(native_data, original_data, roots, slide, page_size=page_size)
     native, original = macho(native_data), macho(original_data)
     marker = [address for address, names in exports(native_data, native).items()
               if '_kalloc_sparse_prelink_index_version' in names]
@@ -158,15 +158,15 @@ def emit(native_data, original_data, roots, slide, early_security_init=None):
     new_segments = []
 
     def append_segment(name, va, blob, size, protection):
-        if va % 4096 or size % 4096 or len(blob) > size:
-            raise ValueError('Coalesced segment must have native 4K alignment')
+        if va % page_size or size % page_size or len(blob) > size:
+            raise ValueError(f'Coalesced segment must have native {page_size // 1024}K alignment')
         if any(s['size'] and va < s['va'] + s['size'] and s['va'] < va + size
                for s in [*native['segments'], *new_segments]):
             raise ValueError('Coalesced segment collides with existing mapping')
         placeholder = next((s for s in native['segments'] if s['name'] == name), None)
         if placeholder is None or placeholder['size'] or len(placeholder['sections']) != 1:
             raise ValueError(f'Expected one empty native {name} segment/section')
-        fileoff = align(len(output))
+        fileoff = align(len(output), page_size)
         output.extend(bytes(fileoff - len(output)))
         output.extend(blob)
         output.extend(bytes(size - len(blob)))
@@ -268,8 +268,8 @@ def emit(native_data, original_data, roots, slide, early_security_init=None):
                     '_PrelinkLinkKASLROffsets': struct.pack(f'<{len(offsets) + 1}I', len(offsets), *offsets),
                     '_PrelinkKCID': hashlib.sha256(native_data + original_data).digest()[:16]}
     xml = ET.tostring(to_xml(new_metadata), encoding='utf-8').replace(b' />', b'/>') + b'\0'
-    info_va = align(max(s['va'] + s['size'] for s in native['segments'] if s['size']))
-    append_segment('__PRELINK_INFO', info_va, xml, align(len(xml)), 3)
+    info_va = align(max(s['va'] + s['size'] for s in native['segments'] if s['size']), page_size)
+    append_segment('__PRELINK_INFO', info_va, xml, align(len(xml), page_size), 3)
     # Expand the existing command in verified Mach-O header padding; mapped
     # payload offsets and all original kernel/component instruction bytes stay put.
     commands = []
@@ -319,6 +319,8 @@ def main():
     parser.add_argument('--fileset-reference', type=Path, help='symbol-bearing comparison kernel for fileset matching')
     parser.add_argument('--allow-missing', action='store_true',
                         help='MH_FILESET only: emit an experimental image with incomplete mappings')
+    parser.add_argument('--page-size', type=lambda value: int(value, 0), choices=(4096, 16384), default=None,
+                        help='target kernel page size in bytes (4096 or 16384; auto-detected for MH_FILESET)')
     args = parser.parse_args()
     if args.output.exists():
         raise SystemExit('Refuse to overwrite an existing candidate')
@@ -368,7 +370,8 @@ def main():
         # a stale address. Data references still have no such fallback.
         stub_symbol = '_unixnu_fileset_unmapped' if args.allow_missing else None
         image, report = emit_images(original_data, native_data, pairing, args.root,
-                                    stub_symbol=stub_symbol, early_security_init=initializers or None)
+                                    stub_symbol=stub_symbol, early_security_init=initializers or None,
+                                    page_size=args.page_size)
         report.update(kernelcache=str(args.prelinked.resolve()), native=str(args.kernel.resolve()),
                       map=str(map_path.resolve()))
         # Filesets use the native link address so early XNU can find their root.
@@ -377,7 +380,8 @@ def main():
         return
     if args.fileset_map or args.fileset_reference or args.allow_missing:
         parser.error('--fileset-map, --fileset-reference and --allow-missing require an MH_FILESET input')
-    image, report = emit(native_data, original_data, args.root, args.slide, initializers)
+    image, report = emit(native_data, original_data, args.root, args.slide, initializers,
+                         page_size=args.page_size or 4096)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_bytes(image)
     args.output.with_suffix('.json').write_text(json.dumps(report, indent=2) + '\n')
