@@ -369,7 +369,7 @@ class SegmentedEmit(Emit):
         for name, segment in self.layout.roots.items():
             if name in original_names:
                 continue
-            source = self.layout.segment(name)
+            source = self.layout.segment('__DATA' if name == '__NATIVE_DATA' else name)
             maxprot, initprot = struct.unpack_from('<II', self.native.data, source['command_offset']+56)
             rebuilt.append(struct.pack('<II16sQQQQIIII', LC_SEGMENT_64, 72, name.encode().ljust(16,b'\0'),
                                        segment['va'], segment['size'], segment['fileoff'], segment['filesize'],

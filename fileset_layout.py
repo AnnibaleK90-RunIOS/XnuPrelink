@@ -140,10 +140,14 @@ class Layout:
         # The old kernel boot segment and prelink XML are replaceable, provided
         # no retained kext uses them. Move XML into its own mapping below.
         if code_end > self.roots['__DATA']['va']:
-            raise ValueError('Native code would collide with collection data')
+            raise ValueError(
+                f'Native code would collide with collection data: '
+                f'code_end={code_end:#x} > data_va={self.roots["__DATA"]["va"]:#x} '
+                f'(excess={code_end - self.roots["__DATA"]["va"]:#x})'
+            )
         self.roots.pop('__TEXT_BOOT_EXEC', None)
         code['size'] = code['filesize'] = code_end - code['va']
-        self.reserve('__DATA', self.roots['__DATA']['va'])
+        data_deferred = self.place_data()
         link = self.roots['__LINKEDIT']
         for name in ('__LINKINFO', '__LINKEDIT'):
             self.reserve(name, self.allocate(self.segment(name)['size']))
@@ -164,6 +168,12 @@ class Layout:
             self.reserve(name, address)
             self.roots[name] = dict(segment, va=address, fileoff=address-cache.base,
                                     filesize=segment['size'])
+        if data_deferred:
+            segment = self.segment('__DATA')
+            address = self.allocate(segment['size'])
+            self.reserve('__DATA', address)
+            self.roots['__NATIVE_DATA'] = dict(segment, name='__NATIVE_DATA', va=address,
+                                               fileoff=address - cache.base, filesize=segment['size'])
         # Zero-sized markers have distinct semantics even when their old
         # addresses alias a real segment. Relocate them by section ordinal.
         for segment in native.segments:
@@ -175,6 +185,19 @@ class Layout:
             self.reserve(segment['name'], address)
         self.size = self.cursor
         self.validate()
+
+    def place_data(self):
+        """Place native __DATA in a file-backed free hole of root __DATA, or defer to a dedicated RW root segment."""
+        size = self.segment('__DATA')['size']
+        data_root = self.roots['__DATA']
+        try:
+            address = self.hole('__DATA', size)
+        except ValueError:
+            return True
+        if address + size > data_root['va'] + data_root.get('filesize', data_root['size']):
+            return True
+        self.reserve('__DATA', address)
+        return False
 
     def place_text(self):
         """Place native __TEXT in __PRELINK_TEXT.
@@ -304,7 +327,7 @@ class Layout:
                         if text_start_page < occ_end_page and occ_start_page < text_end_page:
                             raise ValueError('Native __TEXT shares a kernel page with a retained segment')
             if any(begin < e and b < end for b, e in self.occupied + placed):
-                raise ValueError(f'Native {segment["name"]} overlaps a retained segment')
+                raise ValueError(f'Native {segment["name"]} ({begin:#x}..{end:#x}) overlaps a retained segment')
             if not any(s['va'] <= begin and end <= s['va'] + s['size'] for s in self.roots.values()):
                 raise ValueError(f'Native {segment["name"]} is outside collection mappings')
             placed.append((begin, end))

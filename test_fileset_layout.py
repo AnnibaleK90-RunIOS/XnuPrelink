@@ -195,5 +195,22 @@ class TextPlacementTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'No room'):
             layout.hole('__PRELINK_TEXT', layout.used('__TEXT'))
 
+    def test_place_data_uses_later_hole_or_defers_when_root_data_is_tight(self):
+        layout = object.__new__(Layout)
+        layout.native = SimpleNamespace(
+            segments=[{'name': '__DATA', 'va': 0x9000000, 'size': 0x40000, 'fileoff': 0, 'filesize': 0x40000}],
+            sections=[])
+        layout.roots = {'__DATA': {'va': 0x500000, 'size': 0x100000}}
+        # Original kernel slot [0x500000..0x530000) is smaller than 0x40000, but [0x540000..0x600000) is free.
+        layout.occupied = [(0x530000, 0x540000)]
+        layout.placements, layout.mapped = {}, {}
+        self.assertFalse(layout.place_data())
+        self.assertEqual(layout.placements['__DATA'], 0x540000)
+        # When no hole in root __DATA fits, place_data defers to a dedicated RW root segment.
+        layout.occupied = [(0x530000, 0x5d0000)]
+        layout.placements = {}
+        self.assertTrue(layout.place_data())
+        self.assertNotIn('__DATA', layout.placements)
+
 if __name__ == '__main__':
     unittest.main()
