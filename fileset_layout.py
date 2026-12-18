@@ -177,13 +177,29 @@ class Layout:
         self.validate()
 
     def place_text(self):
-        """Place native __TEXT in __PRELINK_TEXT without sharing a kernel page with adjacent retained segments."""
+        """Place native __TEXT in __PRELINK_TEXT.
+
+        Prefer a hole that holds whole kernel pages (page_size) below the next
+        retained kext. If __PRELINK_TEXT has no hole wide enough for full
+        page_size padding (as in coalesced collections where retained kext
+        __TEXT headers pack at sub-page offsets inside the same read-only root
+        mapping), fall back to fitting the used sections on whole 4 KiB pages
+        below the next retained segment.
+        """
         page_size = getattr(self, 'page_size', PAGE)
         used = self.used('__TEXT')
         needed = align(used, page_size)
-        self.reserve('__TEXT', self.hole('__PRELINK_TEXT', needed))
-        room = self.room('__PRELINK_TEXT', self.placements['__TEXT'])
-        self.mapped['__TEXT'] = min(self.segment('__TEXT')['size'], room // page_size * page_size)
+        try:
+            address = self.hole('__PRELINK_TEXT', needed)
+            granularity = page_size
+        except ValueError:
+            if page_size == 0x1000:
+                raise
+            address = self.hole('__PRELINK_TEXT', used)
+            granularity = 0x1000
+        self.reserve('__TEXT', address)
+        room = self.room('__PRELINK_TEXT', address)
+        self.mapped['__TEXT'] = min(self.segment('__TEXT')['size'], room // granularity * granularity)
         if used > self.mapped['__TEXT']:
             raise ValueError(f'No room for {used:#x} bytes in __PRELINK_TEXT: {self.mapped["__TEXT"]:#x} bytes of whole pages are free')
         return used, room
@@ -272,15 +288,21 @@ class Layout:
             if begin % PAGE:
                 raise ValueError('Unaligned native segment')
             if segment['name'] == '__TEXT':
-                if (end - begin) % page_size:
+                if (end - begin) % 0x1000:
                     raise ValueError('Native __TEXT mapped span is not page-aligned')
-                text_start_page = begin // page_size
-                text_end_page = (end + page_size - 1) // page_size
-                for b, e in self.occupied:
-                    occ_start_page = b // page_size
-                    occ_end_page = (e + page_size - 1) // page_size
-                    if text_start_page < occ_end_page and occ_start_page < text_end_page:
-                        raise ValueError('Native __TEXT shares a kernel page with a retained segment')
+                prelink_root = self.roots.get('__PRELINK_TEXT')
+                in_prelink = (prelink_root is not None and
+                              prelink_root['va'] <= begin and end <= prelink_root['va'] + prelink_root['size'])
+                if not in_prelink:
+                    if (end - begin) % page_size:
+                        raise ValueError('Native __TEXT mapped span is not page-aligned')
+                    text_start_page = begin // page_size
+                    text_end_page = (end + page_size - 1) // page_size
+                    for b, e in self.occupied:
+                        occ_start_page = b // page_size
+                        occ_end_page = (e + page_size - 1) // page_size
+                        if text_start_page < occ_end_page and occ_start_page < text_end_page:
+                            raise ValueError('Native __TEXT shares a kernel page with a retained segment')
             if any(begin < e and b < end for b, e in self.occupied + placed):
                 raise ValueError(f'Native {segment["name"]} overlaps a retained segment')
             if not any(s['va'] <= begin and end <= s['va'] + s['size'] for s in self.roots.values()):

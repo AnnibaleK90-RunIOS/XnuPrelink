@@ -147,11 +147,17 @@ class TextPlacementTests(unittest.TestCase):
         self.assertEqual(used, 0x1d80a8)
         self.assertEqual(layout.placements['__TEXT'], 0x300000)    # skips too-tight hole, places after kext
         self.assertEqual(layout.span('__TEXT'), 0x1dc000)
-        # When no later hole exists, 16 KiB placement refuses the hole rather than sharing a 16 KiB page.
+        # When no wider hole exists in read-only __PRELINK_TEXT, 16 KiB placement falls back to whole 4 KiB pages below the kext.
         tight = self.layout(section_end=0x1d80a8, next_kext=0x1db750, page_size=0x4000)
         tight.roots['__PRELINK_TEXT']['size'] = 0x200000
+        self.place(tight)
+        self.assertEqual(tight.placements['__TEXT'], 0x104000)
+        self.assertEqual(tight.span('__TEXT'), 0x1db000)
+        # If even whole 4 KiB pages below the next kext cannot hold the sections, placement still fails.
+        too_tight = self.layout(section_end=0x1db200, next_kext=0x1db750, page_size=0x4000)
+        too_tight.roots['__PRELINK_TEXT']['size'] = 0x200000
         with self.assertRaisesRegex(ValueError, 'No room'):
-            self.place(tight)
+            self.place(too_tight)
         # When sections fit in whole 16 KiB pages below the next kext, span rounds down to 16 KiB.
         fits = self.layout(section_end=0x1d70a8, next_kext=0x1db750, page_size=0x4000)
         self.place(fits)
