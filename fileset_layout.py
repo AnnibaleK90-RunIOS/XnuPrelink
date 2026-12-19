@@ -181,7 +181,12 @@ class Layout:
                 continue
             if segment['size']:
                 raise ValueError(f'Unclassified native segment {segment["name"]}')
-            address = self.end('__DATA') if segment['name'] == '__PRELINK_DATA' else self.end('__KLD')
+            if segment['name'] == '__PRELINK_DATA':
+                # Zero-sized marker stays at the start of root __DATA even when
+                # native __DATA is deferred to a separate __NATIVE_DATA segment.
+                address = self.roots['__DATA']['va']
+            else:
+                address = self.end('__KLD')
             self.reserve(segment['name'], address)
         self.size = self.cursor
         self.validate()
