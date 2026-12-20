@@ -153,11 +153,31 @@ class TextPlacementTests(unittest.TestCase):
         self.place(tight)
         self.assertEqual(tight.placements['__TEXT'], 0x104000)
         self.assertEqual(tight.span('__TEXT'), 0x1db000)
-        # If even whole 4 KiB pages below the next kext cannot hold the sections, placement still fails.
+        # If even whole 4 KiB pages below the next kext cannot hold all sections,
+        # split placement keeps the Mach-O header in __PRELINK_TEXT and defers RO sections.
         too_tight = self.layout(section_end=0x1db200, next_kext=0x1db750, page_size=0x4000)
         too_tight.roots['__PRELINK_TEXT']['size'] = 0x200000
-        with self.assertRaisesRegex(ValueError, 'No room'):
-            self.place(too_tight)
+        too_tight.cache = SimpleNamespace(base=0x0)
+        too_tight.cursor = 0x500000
+        self.place(too_tight)
+        self.assertEqual(too_tight.placements['__TEXT'], 0x104000)
+        self.assertEqual(too_tight.span('__TEXT'), 0x4000)
+        self.assertIsNotNone(too_tight.text_rodata)
+        too_tight.finalize_text_rodata(too_tight.cache)
+        ro = too_tight.text_rodata
+        self.assertEqual(too_tight.roots['__NATIVE_RODATA']['maxprot'], 1)
+        self.assertEqual(too_tight.roots['__NATIVE_RODATA']['initprot'], 1)
+        self.assertEqual(too_tight.translate(0x7004000), 0x104000)
+        # Page-offset invariance for relocated __TEXT sections (mod 0x4000 == 0).
+        self.assertEqual((too_tight.translate(0x7005a40) - 0x7005a40) % 0x4000, 0)
+        self.assertEqual(too_tight.section_address(1, 0, True), too_tight.translate(0x7005a40))
+        self.assertEqual(too_tight.file(0x1a40, 0x100), ro['fileoff'] + 0x1a40)
+        self.assertEqual(too_tight.file(0x0, 0x100), 0x104000)
+        with self.assertRaisesRegex(ValueError, 'straddles'):
+            too_tight.file(0x1a00, 0x100)
+        with self.assertRaisesRegex(ValueError, 'discarded'):
+            too_tight.translate(0x7004000 + 0x1db200)
+        self.assertEqual(too_tight.section_address(2, 0x10, True), too_tight.translate(0x7004000 + 0x1db200, allow_end=True))
         # When sections fit in whole 16 KiB pages below the next kext, span rounds down to 16 KiB.
         fits = self.layout(section_end=0x1d70a8, next_kext=0x1db750, page_size=0x4000)
         self.place(fits)
@@ -211,6 +231,64 @@ class TextPlacementTests(unittest.TestCase):
         layout.placements = {}
         self.assertTrue(layout.place_data())
         self.assertNotIn('__DATA', layout.placements)
+
+    def test_place_text_split_refuses_executable_sections_and_tiny_header_hole(self):
+        layout = self.layout(section_end=0x1db200, next_kext=0x1db750, page_size=0x4000)
+        layout.roots['__PRELINK_TEXT']['size'] = 0x200000
+        layout.native.sections[0]['flags'] = 0x80000000  # S_ATTR_PURE_INSTRUCTIONS
+        with self.assertRaisesRegex(ValueError, 'executable'):
+            self.place(layout)
+        unaligned = self.layout(section_end=0x1dd000, next_kext=0x1db750, page_size=0x4000)
+        unaligned.roots['__PRELINK_TEXT']['size'] = 0x200000
+        unaligned.native.segments[0]['va'] = 0x7005000  # not 16 KiB aligned
+        with self.assertRaisesRegex(ValueError, 'aligned'):
+            self.place(unaligned)
+        tiny = self.layout(section_end=0x1db200, next_kext=0x1000, page_size=0x4000)
+        tiny.roots['__PRELINK_TEXT']['size'] = 0x5000
+        with self.assertRaisesRegex(ValueError, 'No room'):
+            self.place(tiny)
+
+    def test_place_text_split_preserves_header_and_rodata_bytes(self):
+        from fileset_segmented import SegmentedEmit
+        hdr = bytearray(0x2000)
+        struct.pack_into('<I', hdr, 20, 0x1000)  # sizeofcmds = 0x1000 -> header_end = 0x1020
+        native_data = bytearray(0x1dc000)
+        native_data[:0x2000] = hdr
+        native_data[0x1a40:0x1b40] = b'A' * 0x100
+        native_data[0x1db1f0:0x1db200] = b'Z' * 0x10
+        layout = self.layout(section_end=0x1db200, next_kext=0x1db750, page_size=0x4000)
+        layout.roots['__PRELINK_TEXT']['size'] = 0x200000
+        layout.roots['__PRELINK_INFO'] = {'va': 0x500000, 'size': 0x4000, 'fileoff': 0, 'filesize': 0x4000}
+        layout.native.data = bytes(native_data)
+        layout.cache = SimpleNamespace(base=0x0, data=bytes(0x510000))
+        layout.cursor = 0x510000
+        self.place(layout)
+        layout.finalize_text_rodata(layout.cache)
+        layout.placements['__DATA'] = 0x504000
+        layout.size = layout.cursor
+        # Mimic place_kernel copy logic for split __TEXT.
+        out = bytearray(layout.size)
+        ro = layout.text_rodata
+        hdr_at = layout.placements['__TEXT']
+        hdr_len = min(ro['header_end'], layout.segment('__TEXT')['filesize'], layout.span('__TEXT'))
+        out[hdr_at:hdr_at + hdr_len] = native_data[:hdr_len]
+        ro_at = ro['fileoff']
+        dst = ro_at + ro['copy_off']
+        out[dst:dst + ro['copy_len']] = native_data[ro['old_fileoff']:ro['old_fileoff'] + ro['copy_len']]
+        # Header copied intact; no duplicate header inside __NATIVE_RODATA; RO sections copied intact.
+        self.assertEqual(struct.unpack_from('<I', out, hdr_at + 20)[0], 0x1000)
+        self.assertEqual(out[ro_at:ro_at + 0x1a40], bytes(0x1a40))
+        self.assertEqual(out[ro_at + 0x1a40:ro_at + 0x1b40], b'A' * 0x100)
+        self.assertEqual(out[ro_at + 0x1db1f0:ro_at + 0x1db200], b'Z' * 0x10)
+        # Validate passes with __NATIVE_RODATA present.
+        layout.roots['__DATA_CONST'] = {'va': 0x400000, 'size': 0x100000, 'fileoff': 0x400000, 'filesize': 0x100000}
+        layout.roots['__DATA'] = {'va': 0x504000, 'size': 0x8000, 'fileoff': 0x504000, 'filesize': 0x8000}
+        layout.placements['__LASTDATA_CONST'] = 0x400000
+        layout.mapped['__LASTDATA_CONST'] = 0
+        layout.occupied.append((0x480000, 0x490000))
+        layout.validate()
+        self.assertIn('__NATIVE_RODATA', layout.describe())
+        self.assertTrue(hasattr(SegmentedEmit, 'place_kernel'))
 
 if __name__ == '__main__':
     unittest.main()

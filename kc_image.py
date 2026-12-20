@@ -31,7 +31,8 @@ class Image:
                     s = offset + 72 + 80 * index
                     sect, seg = (data[s + i:s + i + 16].rstrip(b'\0').decode() for i in (0, 16))
                     va_s, size_s = struct.unpack_from('<QQ', data, s + 32)
-                    self.sections.append({'segment': seg, 'name': sect, 'va': va_s, 'size': size_s})
+                    flags_s, = struct.unpack_from('<I', data, s + 64)
+                    self.sections.append({'segment': seg, 'name': sect, 'va': va_s, 'size': size_s, 'flags': flags_s})
             elif command == LC_FILESET_ENTRY:
                 va, fileoff, name_at = struct.unpack_from('<QQI', data, offset + 8)
                 end = data.index(b'\0', offset + name_at)

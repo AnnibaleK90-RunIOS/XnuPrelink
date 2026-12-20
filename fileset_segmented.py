@@ -37,14 +37,23 @@ class SegmentedEmit(Emit):
         self.report['segment_layout'] = self.layout.describe()
         self.fileoff = self.layout.placements['__TEXT'] - self.cache.base
         self.data.extend(bytes(self.layout.size - len(self.data)))
+        ro = getattr(self.layout, 'text_rodata', None)
         for segment in self.native.segments:
             if not segment['size']:
                 continue
             at = self.layout.placements[segment['name']] - self.cache.base
             span = self.layout.span(segment['name'])   # __TEXT stops below the next retained segment
             self.data[at:at + span] = bytes(span)
-            source, size = segment['fileoff'], min(segment['filesize'], span)
-            self.data[at:at + size] = self.native.data[source:source + size]
+            if ro is not None and segment['name'] == '__TEXT':
+                hdr_len = min(ro['header_end'], segment['filesize'], span)
+                self.data[at:at + hdr_len] = self.native.data[segment['fileoff']:segment['fileoff'] + hdr_len]
+                ro_at = ro['fileoff']
+                self.data[ro_at:ro_at + ro['filesize']] = bytes(ro['filesize'])
+                dst = ro_at + ro['copy_off']
+                self.data[dst:dst + ro['copy_len']] = self.native.data[ro['old_fileoff']:ro['old_fileoff'] + ro['copy_len']]
+            else:
+                source, size = segment['fileoff'], min(segment['filesize'], span)
+                self.data[at:at + size] = self.native.data[source:source + size]
         old_info = next(s for s in self.cache.segments if s['name'] == '__PRELINK_INFO')
         new_info = self.layout.roots['__PRELINK_INFO']
         self.data[new_info['fileoff']:new_info['fileoff'] + new_info['filesize']] = \
@@ -369,8 +378,11 @@ class SegmentedEmit(Emit):
         for name, segment in self.layout.roots.items():
             if name in original_names:
                 continue
-            source = self.layout.segment('__DATA' if name == '__NATIVE_DATA' else name)
-            maxprot, initprot = struct.unpack_from('<II', self.native.data, source['command_offset']+56)
+            if 'maxprot' in segment and 'initprot' in segment:
+                maxprot, initprot = segment['maxprot'], segment['initprot']
+            else:
+                source = self.layout.segment('__DATA' if name == '__NATIVE_DATA' else name)
+                maxprot, initprot = struct.unpack_from('<II', self.native.data, source['command_offset']+56)
             rebuilt.append(struct.pack('<II16sQQQQIIII', LC_SEGMENT_64, 72, name.encode().ljust(16,b'\0'),
                                        segment['va'], segment['size'], segment['fileoff'], segment['filesize'],
                                        maxprot, initprot, 0, 0))
