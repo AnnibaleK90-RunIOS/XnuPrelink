@@ -231,6 +231,7 @@ class SegmentedEmit(Emit):
     def patch_entry_header(self):
         rebuilt = []
         section_index = 0
+        ro = getattr(self.layout, 'text_rodata', None)
         for command, offset, length in self.native.commands:
             blob = bytearray(self.native.data[offset:offset+length])
             if command in (LC_DYLD_CHAINED_FIXUPS, 0x1d):
@@ -258,6 +259,21 @@ class SegmentedEmit(Emit):
                         value, = struct.unpack_from('<I', blob, s+field)
                         if value:
                             struct.pack_into('<I', blob, s+field, self.layout.file(value))
+                if ro is not None and name == '__TEXT' and count:
+                    # Keep the Mach-O header in __TEXT (nsects=0) and move relocated read-only
+                    # section_64 entries into an inner __NATIVE_RODATA segment so Mach-O tools
+                    # (llvm-nm, nm, otool) never see sections extending past __TEXT's shrunk span.
+                    moved_secs = bytes(blob[72:])
+                    text_hdr = bytearray(blob[:72])
+                    struct.pack_into('<I', text_hdr, 4, 72)
+                    struct.pack_into('<I', text_hdr, 64, 0)
+                    rebuilt.append(text_hdr)
+                    ro_hdr = struct.pack('<II16sQQQQIIII', LC_SEGMENT_64, 72 + len(moved_secs),
+                                         b'__NATIVE_RODATA'.ljust(16, b'\0'),
+                                         ro['va'], ro['size'], ro['fileoff'], ro['filesize'],
+                                         1, 1, count, 0)
+                    rebuilt.append(bytearray(ro_hdr + moved_secs))
+                    continue
             elif command == LC_SYMTAB:
                 symoff, nsyms, stroff, strsize = struct.unpack_from('<4I', blob, 8)
                 at = self.layout.file(symoff, nsyms*16)
@@ -294,9 +310,11 @@ class SegmentedEmit(Emit):
             rebuilt.append(blob)
         commands = b''.join(rebuilt)
         oldsize, = struct.unpack_from('<I', self.native.data, 20)
-        if len(commands) > oldsize:
+        available = max(oldsize, min(ro['split_off'], self.layout.span('__TEXT')) - 32) if ro is not None else oldsize
+        if len(commands) > available:
             raise ValueError('Native load commands exceed available header space')
-        self.data[self.fileoff+32:self.fileoff+32+oldsize] = commands + bytes(oldsize-len(commands))
+        write_len = max(oldsize, len(commands))
+        self.data[self.fileoff+32:self.fileoff+32+write_len] = commands + bytes(write_len-len(commands))
         struct.pack_into('<II', self.data, self.fileoff+16, len(rebuilt), len(commands))
         flags, = struct.unpack_from('<I', self.data, self.fileoff+24)
         struct.pack_into('<I', self.data, self.fileoff+24, flags | MH_DYLIB_IN_CACHE)

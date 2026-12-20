@@ -261,7 +261,8 @@ class Layout:
         data = getattr(self.native, 'data', None)
         if data is not None and len(data) >= 24:
             sizeofcmds, = struct.unpack_from('<I', data, 20)
-            header_end = 32 + sizeofcmds
+            # Reserve 72 bytes for the inner LC_SEGMENT_64(__NATIVE_RODATA) load command.
+            header_end = 32 + sizeofcmds + 72
         else:
             header_end = first_sec_off
         if header_end > first_sec_off:

@@ -290,5 +290,73 @@ class TextPlacementTests(unittest.TestCase):
         self.assertIn('__NATIVE_RODATA', layout.describe())
         self.assertTrue(hasattr(SegmentedEmit, 'place_kernel'))
 
+    def test_patch_entry_header_moves_split_text_sections_into_native_rodata(self):
+        from fileset_segmented import SegmentedEmit
+        # Build a minimal native Mach-O header with __TEXT (1 section), __TEXT_EXEC (__text), and __DATA.
+        ro_sec = struct.pack('<16s16sQQIIIIIIII', b'__const'.ljust(16, b'\0'), b'__TEXT'.ljust(16, b'\0'),
+                             0x1a40, 0x100, 0x1a40, 2, 0, 0, 0, 0, 0, 0)
+        text_cmd = struct.pack('<II16sQQQQIIII', 0x19, 72 + 80, b'__TEXT'.ljust(16, b'\0'),
+                               0x0, 0x4000, 0x0, 0x4000, 5, 5, 1, 0) + ro_sec
+        code_sec = struct.pack('<16s16sQQIIIIIIII', b'__text'.ljust(16, b'\0'), b'__TEXT_EXEC'.ljust(16, b'\0'),
+                               0x4000, 0x100, 0x4000, 2, 0, 0, 0x80000400, 0, 0, 0)
+        exec_cmd = struct.pack('<II16sQQQQIIII', 0x19, 72 + 80, b'__TEXT_EXEC'.ljust(16, b'\0'),
+                               0x4000, 0x4000, 0x4000, 0x4000, 5, 5, 1, 0) + code_sec
+        seal_sec = struct.pack('<16s16sQQIIIIIIII', b'__fips_hmacs'.ljust(16, b'\0'), b'__DATA'.ljust(16, b'\0'),
+                               0x8000, 0x20, 0x8000, 0, 0, 0, 0, 0, 0, 0)
+        data_cmd = struct.pack('<II16sQQQQIIII', 0x19, 72 + 80, b'__DATA'.ljust(16, b'\0'),
+                               0x8000, 0x4000, 0x8000, 0x4000, 3, 3, 1, 0) + seal_sec
+        cmds = text_cmd + exec_cmd + data_cmd
+        native_data = bytearray(0xc000)
+        struct.pack_into('<8I', native_data, 0, 0xfeedfacf, 0x100000c, 0, 2, 3, len(cmds), 0, 0)
+        native_data[32:32 + len(cmds)] = cmds
+
+        emitter = object.__new__(SegmentedEmit)
+        emitter.cache = SimpleNamespace(base=0)
+        emitter.fileoff = 0x1000
+        emitter.data = bytearray(0x20000)
+        emitter.report = {}
+        emitter.native = SimpleNamespace(
+            data=bytes(native_data),
+            commands=[(0x19, 32, len(text_cmd)), (0x19, 32 + len(text_cmd), len(exec_cmd)),
+                      (0x19, 32 + len(text_cmd) + len(exec_cmd), len(data_cmd))],
+            sections=[
+                {'segment': '__TEXT', 'name': '__const', 'va': 0x1a40, 'size': 0x100},
+                {'segment': '__TEXT_EXEC', 'name': '__text', 'va': 0x4000, 'size': 0x100},
+                {'segment': '__DATA', 'name': '__fips_hmacs', 'va': 0x8000, 'size': 0x20},
+            ],
+        )
+        ro = {'va': 0x10000, 'size': 0x4000, 'fileoff': 0x10000, 'filesize': 0x4000, 'split_off': 0x1a40}
+        segs = {
+            '__TEXT': {'name': '__TEXT', 'va': 0x0, 'size': 0x4000, 'fileoff': 0x0, 'filesize': 0x4000},
+            '__TEXT_EXEC': {'name': '__TEXT_EXEC', 'va': 0x4000, 'size': 0x4000, 'fileoff': 0x4000, 'filesize': 0x4000},
+            '__DATA': {'name': '__DATA', 'va': 0x8000, 'size': 0x4000, 'fileoff': 0x8000, 'filesize': 0x4000},
+        }
+        emitter.layout = SimpleNamespace(
+            text_rodata=ro,
+            placements={'__TEXT': 0x1000, '__TEXT_EXEC': 0x6000, '__DATA': 0xa000},
+            segment=lambda n: segs[n],
+            span=lambda n: 0x4000,
+            section_address=lambda idx, off, is_sym: {1: 0x11a40, 2: 0x6000, 3: 0xa000}[idx] + off,
+            file=lambda off, sz=0: {0x1a40: 0x11a40, 0x4000: 0x6000, 0x8000: 0xa000}[off],
+            translate=lambda va: {0x4000: 0x6000, 0x8000: 0xa000}[va],
+        )
+        emitter.patch_entry_header()
+        ncmds, szcmds = struct.unpack_from('<II', emitter.data, emitter.fileoff + 16)
+        self.assertEqual(ncmds, 4)
+        self.assertEqual(szcmds, len(cmds) + 72)
+        parsed = []
+        off = emitter.fileoff + 32
+        for _ in range(ncmds):
+            _, csz = struct.unpack_from('<2I', emitter.data, off)
+            sname = emitter.data[off + 8:off + 24].rstrip(b'\0').decode()
+            nsects, = struct.unpack_from('<I', emitter.data, off + 64)
+            parsed.append((sname, nsects, struct.unpack_from('<4Q', emitter.data, off + 24)))
+            off += csz
+        self.assertEqual(parsed[0][0:2], ('__TEXT', 0))
+        self.assertEqual(parsed[1][0:2], ('__NATIVE_RODATA', 1))
+        self.assertEqual(parsed[1][2], (0x10000, 0x4000, 0x10000, 0x4000))
+        self.assertEqual(parsed[2][0:2], ('__TEXT_EXEC', 1))
+        self.assertEqual(parsed[3][0:2], ('__DATA', 1))
+
 if __name__ == '__main__':
     unittest.main()
