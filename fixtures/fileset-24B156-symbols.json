@@ -2997,6 +2997,13 @@
       "original_sha256": "d4398cca0835abe7d7d589cac3b1b040efb920ca1c819e7606ea80cf29e3b595",
       "native_symbol": "_bdevsw_add",
       "evidence": "24B156 com.apple.kernel 0xb2ba048 (size 0x194): block-device switch registration. Checks w20 in range 0..23, looks up the 56-byte bdevsw slot array at 0x7c... (offset 448), compares/copies the 56-byte descriptor from x1, and on release calls 0xb2b9f64 (_bdevsw_isfree). Called by com.apple.iokit.IOStorageFamily at 0xfffffff00a36a920 (x0=1, x1=descriptor)."
+    },
+    {
+      "original": "0xfffffe000b2ba6a0",
+      "original_size": 360,
+      "original_sha256": "d180c5a209eb7b5a963d2ab0ed135516eb545c3427359ad13b81dd1072ab20fc",
+      "native_symbol": "_cdevsw_add_with_bdev",
+      "evidence": "24B156 com.apple.kernel 0xb2ba6a0 (size 0x168): calls 0xb2ba3e0 (_cdevsw_add) with (cdev, cdevsw), checks the third argument bdev <= 23 against the 112-byte cdevsw block-device mapping array, copies the default cdevsw and updates the bdev slot. Matches native _cdevsw_add_with_bdev at 0xfffffff007a21c38 which calls cdevsw_add and chrtoblk_set. Called by com.apple.iokit.IOStorageFamily at 0xfffffff00a36a938 (x0=1, x1=descriptor, x2=bdev)."
     }
   ],
   "data": [
