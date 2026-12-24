@@ -3207,6 +3207,13 @@
       "original_sha256": "f8cdbdd7bc4851da56681e33a6feb6d8272b8dde329fb138243d941a416b1eb0",
       "native_symbol": "__ZN19IOPerfControlClient15copyWorkContextEv",
       "evidence": "24B156 com.apple.kernel 0xb40e534 (size 0xf8): IOPerfControlClient::copyWorkContext(). Allocates a new IOPerfControlWorkContext, stores its vtable, calls virtual init at vtable+104, releases it and returns NULL on failure, otherwise returns the context. Matches native copyWorkContext at 0xfffffff007b886ac. Called by com.apple.iokit.IOStorageFamily at 0xfffffff00a358f50."
+    },
+    {
+      "original": "0xfffffe000b40e62c",
+      "original_size": 224,
+      "original_sha256": "7f9f107b4ac2d61de6b303ab3ff95bb32e026f550d7944c69fa419d237ee9408",
+      "native_symbol": "__ZN19IOPerfControlClient29workSubmitAndBeginWithContextEP9IOServiceP8OSObjectPNS_14WorkSubmitArgsEPNS_13WorkBeginArgsE",
+      "evidence": "24B156 com.apple.kernel 0xb40e62c (size 0xb8): IOPerfControlClient::workSubmitAndBeginWithContext(IOService*, OSObject*, WorkSubmitArgs*, WorkBeginArgs*). Calls copyWorkContext first, then submits work and begins it via the returned context. Matches native function at 0xfffffff007b88780. Called by com.apple.iokit.IOStorageFamily at 0xfffffff00a35eb10."
     }
   ],
   "data": [
