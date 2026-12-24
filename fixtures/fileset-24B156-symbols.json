@@ -2983,6 +2983,13 @@
       "original_sha256": "ba023a4608daa9fe5dfa0f9fafeae724a641c69b247440861fcafebc7d8389ee",
       "native_symbol": "_kalloc_type_impl",
       "evidence": "24B156 com.apple.kernel 0xac1f7c4 (size 0xa0): type-descriptor allocation path; reads the zone from [x0], and-0x7 flags, 0x0000d000|0x40 flags (4096 + 13<<16) and TPIDR_EL1 per-CPU kalloc state at [TPIDR+432] before calling _kalloc_type_impl_internal / _kalloc_ext. Matches native _kalloc_type_impl at 0xfffffff0073358e8 (same 0xd000/0x40 flags and same descriptor layout). Called by com.apple.security.AppleImage4 at 0xfffffff009011310 via GOT slot 0xfffffff0080eb260 (original 0xfffffe00080eb260 -> 0xfffffe000ac1f7c4)."
+    },
+    {
+      "original": "0xfffffe000b32a1ac",
+      "original_size": 28,
+      "original_sha256": "1c42ee9665d0e0cdf1508483201a9e93ef7dc6e6abdd0006260753368f665c6d",
+      "native_symbol": "_IOMallocTypeImpl",
+      "evidence": "24B156 com.apple.kernel 0xb32a1ac (size 0x1c): inlined kalloc_type_from_vm check (ldr w8,[x0,#40]; tst #0x10), selects flags 4 or 0x8004 (Z_WAITOK|Z_ZERO / Z_NOFAIL) and tail-branches to 0xfffffe000ac1f7c4 (_kalloc_type_impl). Matches IOMallocTypeImpl in iokit/Kernel/IOLib.cpp:1153 and native _IOMallocTypeImpl at 0xfffffff007a97b7c. Called by IOStorageFamily at 0xfffffff00a36a8cc via GOT slot 0xfffffff008391ec0 -> original 0xfffffe000b32a1ac."
     }
   ],
   "data": [
