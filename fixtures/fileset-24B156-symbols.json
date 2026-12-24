@@ -3186,6 +3186,13 @@
       "original_sha256": "649d4f0f6d131296bc80a5454810464c98f649126bf414c7e721ce844231f5bc",
       "native_symbol": "__ZN9IOService12nameMatchingEPKcP12OSDictionary",
       "evidence": "24B156 com.apple.kernel 0xb35b93c (size 0x104): IOService::nameMatching(const char*, OSDictionary*). Converts the C string to an OSSymbol, creates a 2-capacity dictionary if matching is NULL, sets the name-match property key to the symbol, releases the symbol and returns the dictionary. Matches native nameMatching(const char*, OSDictionary*) at 0xfffffff007abfbd4; called by AMFI at 0xfffffff009274ea0 (x0 string, x1 NULL)."
+    },
+    {
+      "original": "0xfffffe000ae59c20",
+      "original_size": 288,
+      "original_sha256": "6e180d9c3be26869619dd3c32658f6b5ac18cd02cc51885a18c6cfda49fcb9d8",
+      "native_symbol": "_decmpfs_init",
+      "evidence": "24B156 com.apple.kernel 0xae59c20 (size 0x120): decmpfs_init. Creates the vfs context, takes the decompressors rwlock, publishes the decmpfs resource via IOServicePublishResource, registers ktriage subsystem 8 and sets the initialized flag. Matches native _decmpfs_init at 0xfffffff00760a214. Called by APFS at 0xfffffff00a9b5a20."
     }
   ],
   "data": [
