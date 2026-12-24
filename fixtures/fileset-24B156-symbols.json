@@ -2976,6 +2976,13 @@
       "original_sha256": "e225a3b1188c3b1869eb75c4ccd0aa47cbd5bb77689e849ffef68a6266055c11",
       "native_symbol": "_IOLockAlloc",
       "evidence": "24B156 com.apple.kernel 0xb32b134: 16-byte wrapper that loads the IOLockGroup pointer at 0x7f0... and tail-branches to 0xfffffe000ac24578 (_lck_mtx_alloc_init); matches native _IOLockAlloc at 0xfffffff007a98b70 which loads the same group and branches to lck_mtx_alloc_init. First hit from IOCryptoAcceleratorFamily at 0xfffffff009ff7a64."
+    },
+    {
+      "original": "0xfffffe000ac1f7c4",
+      "original_size": 160,
+      "original_sha256": "ba023a4608daa9fe5dfa0f9fafeae724a641c69b247440861fcafebc7d8389ee",
+      "native_symbol": "_kalloc_type_impl",
+      "evidence": "24B156 com.apple.kernel 0xac1f7c4 (size 0xa0): type-descriptor allocation path; reads the zone from [x0], and-0x7 flags, 0x0000d000|0x40 flags (4096 + 13<<16) and TPIDR_EL1 per-CPU kalloc state at [TPIDR+432] before calling _kalloc_type_impl_internal / _kalloc_ext. Matches native _kalloc_type_impl at 0xfffffff0073358e8 (same 0xd000/0x40 flags and same descriptor layout). Called by com.apple.security.AppleImage4 at 0xfffffff009011310 via GOT slot 0xfffffff0080eb260 (original 0xfffffe00080eb260 -> 0xfffffe000ac1f7c4)."
     }
   ],
   "data": [
