@@ -2990,6 +2990,13 @@
       "original_sha256": "1c42ee9665d0e0cdf1508483201a9e93ef7dc6e6abdd0006260753368f665c6d",
       "native_symbol": "_IOMallocTypeImpl",
       "evidence": "24B156 com.apple.kernel 0xb32a1ac (size 0x1c): inlined kalloc_type_from_vm check (ldr w8,[x0,#40]; tst #0x10), selects flags 4 or 0x8004 (Z_WAITOK|Z_ZERO / Z_NOFAIL) and tail-branches to 0xfffffe000ac1f7c4 (_kalloc_type_impl). Matches IOMallocTypeImpl in iokit/Kernel/IOLib.cpp:1153 and native _IOMallocTypeImpl at 0xfffffff007a97b7c. Called by IOStorageFamily at 0xfffffff00a36a8cc via GOT slot 0xfffffff008391ec0 -> original 0xfffffe000b32a1ac."
+    },
+    {
+      "original": "0xfffffe000b2ba048",
+      "original_size": 404,
+      "original_sha256": "d4398cca0835abe7d7d589cac3b1b040efb920ca1c819e7606ea80cf29e3b595",
+      "native_symbol": "_bdevsw_add",
+      "evidence": "24B156 com.apple.kernel 0xb2ba048 (size 0x194): block-device switch registration. Checks w20 in range 0..23, looks up the 56-byte bdevsw slot array at 0x7c... (offset 448), compares/copies the 56-byte descriptor from x1, and on release calls 0xb2b9f64 (_bdevsw_isfree). Called by com.apple.iokit.IOStorageFamily at 0xfffffff00a36a920 (x0=1, x1=descriptor)."
     }
   ],
   "data": [
