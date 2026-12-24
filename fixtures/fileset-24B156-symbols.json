@@ -3200,6 +3200,13 @@
       "original_sha256": "7928b6656f52656b1c20a3fba58cf3c7df039a98117015e1c72b65edf283edcf",
       "native_symbol": "_IOSimpleLockAlloc",
       "evidence": "24B156 com.apple.kernel 0xb32b5b0 (16 bytes): bti c; adrp x8; ldr x0,[x8,#3504]; b lck_spin_alloc_init. Loads the global IOKit lock group and tail-calls _lck_spin_alloc_init; matches native _IOSimpleLockAlloc at 0xfffffff007a9b5c0. Called by IOStorageFamily at 0xfffffff00a357ec0."
+    },
+    {
+      "original": "0xfffffe000b40e534",
+      "original_size": 248,
+      "original_sha256": "f8cdbdd7bc4851da56681e33a6feb6d8272b8dde329fb138243d941a416b1eb0",
+      "native_symbol": "__ZN19IOPerfControlClient15copyWorkContextEv",
+      "evidence": "24B156 com.apple.kernel 0xb40e534 (size 0xf8): IOPerfControlClient::copyWorkContext(). Allocates a new IOPerfControlWorkContext, stores its vtable, calls virtual init at vtable+104, releases it and returns NULL on failure, otherwise returns the context. Matches native copyWorkContext at 0xfffffff007b886ac. Called by com.apple.iokit.IOStorageFamily at 0xfffffff00a358f50."
     }
   ],
   "data": [
