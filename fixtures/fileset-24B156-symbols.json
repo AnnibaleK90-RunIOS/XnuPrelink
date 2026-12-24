@@ -3214,6 +3214,13 @@
       "original_sha256": "7f9f107b4ac2d61de6b303ab3ff95bb32e026f550d7944c69fa419d237ee9408",
       "native_symbol": "__ZN19IOPerfControlClient29workSubmitAndBeginWithContextEP9IOServiceP8OSObjectPNS_14WorkSubmitArgsEPNS_13WorkBeginArgsE",
       "evidence": "24B156 com.apple.kernel 0xb40e62c (size 0xb8): IOPerfControlClient::workSubmitAndBeginWithContext(IOService*, OSObject*, WorkSubmitArgs*, WorkBeginArgs*). Calls copyWorkContext first, then submits work and begins it via the returned context. Matches native function at 0xfffffff007b88780. Called by com.apple.iokit.IOStorageFamily at 0xfffffff00a35eb10."
+    },
+    {
+      "original": "0xfffffe000b40ea40",
+      "original_size": 456,
+      "original_sha256": "f3832af18ca284fdd52f25be067b184d4c11a29003769f3e4e4735dee354d53a",
+      "native_symbol": "__ZN19IOPerfControlClient18workEndWithContextEP9IOServiceP8OSObjectPNS_11WorkEndArgsEb",
+      "evidence": "24B156 com.apple.kernel 0xb40ea40: IOPerfControlClient::workEndWithContext(IOService*, OSObject*, WorkEndArgs*, bool). Inline-casts the context to IOPerfControlWorkContext, reads its thread group, invokes the WorkEnd callback on the controller interface with the context args, and updates accounting. Matches native workEndWithContext at 0xfffffff007b88b60. Called by com.apple.iokit.IOStorageFamily at 0xfffffff00a359228."
     }
   ],
   "data": [
