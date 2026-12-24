@@ -2941,6 +2941,34 @@
       "original_sha256": "39b88939af73a485c4cbee95f92c93bcf1d2e97e27d3cca6704c52a25b76f9a1",
       "native_symbol": "_memset",
       "evidence": "24B156 (__TEXT_EXEC,__hib_text): broadcasts low byte of x1 via mul by 0x0101010101010101 and fills x2 bytes at x0 using 64-byte stnp loop."
+    },
+    {
+      "original": "0xfffffe000b44311c",
+      "original_size": 36,
+      "original_sha256": "516cd0bde5f8b124d8a45dec05e852c84ec4fc52f0b0e7127dc2a5e439ab0a7d",
+      "native_symbol": "_PE_parse_boot_argn",
+      "evidence": "24B156 com.apple.kernel 0xb44311c: loads PE_boot_args() from the global at 0x7f08408 (+108), shifts x0..x2 to x1..x3 and w4=0, then tail-branches to 0xb443140. 0xb443140 is the same boot-arg name=value scanner as native _PE_parse_boot_argn_internal (513-bit name charset mask, cmn w3,#1, 0x22000000-style constants). Native PE_parse_boot_argn is at 0xfffffff007bb34fc."
+    },
+    {
+      "original": "0xfffffe000b32a694",
+      "original_size": 76,
+      "original_sha256": "fb184ca24bcbf0818b269bd7a7b60ee940dacf473ab4b6982d8064ad700dccb6",
+      "native_symbol": "_IOMalloc",
+      "evidence": "24B156 com.apple.kernel 0xb32a694: IOMalloc(size=x0): loads the IOMalloc type descriptor at 0x7f08d08 (adrp +0xd08) and calls kalloc_ext(desc, size, 0x31000, 0), then bumps the IOMalloc accounting counter at 0x7f091c0 (+1472) by the size. Matches native _IOMalloc at 0xfffffff007a96cd0 which passes the same descriptor (native +1248) and flags 0x1000 into IOMalloc_internal; the adjacent variants at 0xb32a6e0 etc. are IOMallocZero/shareable."
+    },
+    {
+      "original": "0xfffffe000b32a7c4",
+      "original_size": 80,
+      "original_sha256": "8a22f65ed22fbacf2b36314e2ee6441d37bf62b8ed0e3dc743341cc050794d45",
+      "native_symbol": "_IOFree",
+      "evidence": "24B156 com.apple.kernel 0xb32a7c4: IOFree(ptr=x0, size=x1): returns when ptr is null, otherwise calls kfree_ext(desc, ptr, size) with the IOMalloc type descriptor at 0x7f08d08 and subtracts size from the IOMalloc accounting counter at 0x7f091c0. Matches native _IOFree at 0xfffffff007a96ce4 which passes the same descriptor (native +1248) to IOFree_internal; the next function at 0xb32a814 is the shareable variant."
+    },
+    {
+      "original": "0xfffffe000ac24578",
+      "original_size": 112,
+      "original_sha256": "3391dfee0e94ae2f1fccdbbf5a89f721ff79b6c7e288bbcb87826d1f9773019e",
+      "native_symbol": "_lck_mtx_alloc_init",
+      "evidence": "24B156 com.apple.kernel 0xac24578: matches native _lck_mtx_alloc_init (0xfffffff00733cbf4). It calls kalloc_type_impl_internal with the lock type descriptor (original 0x7f0b940), initializes the returned lock with w8=0x22000000|low24(group+4), zeroes the owner field, takes a reference on lck_grp at group+0x10 and returns the lock; the native function uses the same descriptor at 0x729b000+2992, same 0x22000000 bfxil pattern and lck_grp_reference call."
     }
   ],
   "data": [
