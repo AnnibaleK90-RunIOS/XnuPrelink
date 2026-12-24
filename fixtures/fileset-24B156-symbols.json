@@ -3011,6 +3011,83 @@
       "original_sha256": "f209ff9fd6a456ce2f97c2798482d669e5911c9c35cc7e594d89c37e6bde2cc2",
       "native_symbol": "__ZN11OSMetaClassC2EPKcPKS_jPP4zoneS1_19zone_create_flags_t",
       "evidence": "24B156 com.apple.kernel 0xb2bc134 (size 0x70): 7-argument OSMetaClass constructor (this, name, super, classSize, zone slot pointer, flags). Calls the 4-argument base constructor at 0xb2bc160, then with the boot-time OSMetaClass zone flag allocates the class through 0x... and stores the zone pointer to [x4]. Matches native 7-arg OSMetaClass::OSMetaClass(char const*, OSMetaClass const*, unsigned int, zone**, zone*, zone_create_flags_t) at 0xfffffff007a233f8 (the 4-arg ctor at 0xfffffff007a23030 is the called helper). Called by AMFI at 0xfffffff0092803c8."
+    },
+    {
+      "original": "0xfffffe000ac245e8",
+      "original_size": 88,
+      "original_sha256": "11f0858d1a893dc033f1fc404c9862ddc07396e677917056531233e2c11f1389",
+      "native_symbol": "_lck_mtx_init",
+      "evidence": "24B156 com.apple.kernel 0xfffffe000ac245e8: lck_mtx_init: initializes the mtx at x0 with 0x22000000|low24(group+4), zeroes owner, atomically references lck_grp at group+16 and the group refcount; matches native _lck_mtx_init at 0xfffffff00733cc78."
+    },
+    {
+      "original": "0xfffffe000ac25d10",
+      "original_size": 140,
+      "original_sha256": "5dbc3feaec5fb8f4d73c346887f081c5b846826630f36381911e324b1f2ac067",
+      "native_symbol": "_lck_rw_init",
+      "evidence": "24B156 com.apple.kernel 0xfffffe000ac25d10: lck_rw_init: reads lock-group flags at +0x10000/+0x20000 to select reader/writer state bits, then stores the initial rwlock word; matches native _lck_rw_init at 0xfffffff00733ea9c."
+    },
+    {
+      "original": "0xfffffe000adf5de8",
+      "original_size": 372,
+      "original_sha256": "e74bfacea1cc13954c6b10842987fee9e8fba43367b502101d17b7f875e51710",
+      "native_symbol": "_cluster_update_range",
+      "evidence": "24B156 com.apple.kernel 0xfffffe000adf5de8: cluster_update_range: 0x174-byte function with the same sub sp,#144 / x28..x19 / x24,x0 prologue as native _cluster_update_range at 0xfffffff0075ad3fc; referenced from the VFS/APFS cluster path."
+    },
+    {
+      "original": "0xfffffe000ae089e4",
+      "original_size": 12,
+      "original_sha256": "29a3d38acb8a600e9719f081fad28d27a3bb22e4b4d88cbbf6894ca8e48a25eb",
+      "native_symbol": "_vnode_lookup",
+      "evidence": "24B156 com.apple.kernel 0xfffffe000ae089e4: vnode_lookup: 12-byte wrapper mov x4,#0; b vnode_lookupat; byte-identical to native _vnode_lookup at 0xfffffff0075bdb18."
+    },
+    {
+      "original": "0xfffffe000ae3aa00",
+      "original_size": 80,
+      "original_sha256": "bad1450da6ddb8651fc306aa9246857941f424d60e516ab693572a625007b38c",
+      "native_symbol": "_vfs_context_ignores_content_protection",
+      "evidence": "24B156 com.apple.kernel 0xfffffe000ae3aa00: vfs_context_ignores_content_protection: cbz x0; ldr x8,[x0]; ands x0,x8,#-2; falls to get_bsdthreadtask_info/current_proc; matches native _vfs_context_ignores_content_protection at 0xfffffff0075ed1b0."
+    },
+    {
+      "original": "0xfffffe000b2bcb34",
+      "original_size": 32,
+      "original_sha256": "e70e74087d15950f6d653a8c12e0f94d6e1f52df3029a5c79731e3d28426d67d",
+      "native_symbol": "__ZNK11OSMetaClass19instanceConstructedEv",
+      "evidence": "24B156 com.apple.kernel 0xfffffe000b2bcb34: OSMetaClass::instanceConstructed: increments the instance count at +36 with LDADD and walks the superclass link at +16; matches native __ZNK11OSMetaClass19instanceConstructedEv at 0xfffffff007a23d90."
+    },
+    {
+      "original": "0xfffffe000b2becc0",
+      "original_size": 100,
+      "original_sha256": "695e703831147bafcc76304e06c7af9c5b7250ffd7824cb55c2a87250a54b558",
+      "native_symbol": "_OSObject_typed_operator_new",
+      "evidence": "24B156 com.apple.kernel 0xfffffe000b2becc0: OSObject typed operator new: checks type descriptor kt_size at +44 (low 24 bits) against the requested size, selects the default or typed heap and calls kalloc_type_impl; matches native _OSObject_typed_operator_new at 0xfffffff007a25ba0."
+    },
+    {
+      "original": "0xfffffe000b2bed24",
+      "original_size": 100,
+      "original_sha256": "4d18e24d0e112c0f55b7f5bc42366f0e68f987212186d1c6bf381952a3c74460",
+      "native_symbol": "_OSObject_typed_operator_delete",
+      "evidence": "24B156 com.apple.kernel 0xfffffe000b2bed24: OSObject typed operator delete: validates the object size against type descriptor +44 and frees through kfree_type_impl; matches native _OSObject_typed_operator_delete at 0xfffffff007a25c54."
+    },
+    {
+      "original": "0xfffffe000b32b144",
+      "original_size": 60,
+      "original_sha256": "976ff92f997fa5bd34910b8fad12c11155003d7f8c062009f41569c082f4cfe0",
+      "native_symbol": "_IOLockFree",
+      "evidence": "24B156 com.apple.kernel 0xfffffe000b32b144: IOLockFree: calls _lck_mtx_destroy(lock, IOLockGroup) then _kfree_type_impl_internal(type, lock); matches native _IOLockFree at 0xfffffff007a98ba8 (which calls lck_mtx_free)."
+    },
+    {
+      "original": "0xfffffe000b443818",
+      "original_size": 36,
+      "original_sha256": "2d34f5eedcee1f09fd940577674534a1edf17cbe837f4b961627b8504966232c",
+      "native_symbol": "_PE_parse_boot_arg_str",
+      "evidence": "24B156 com.apple.kernel 0xfffffe000b443818: PE_parse_boot_arg_str: same PE_boot_args()+108 wrapper as PE_parse_boot_argn but passes w4=1 and tail-calls 0xfffffe000b4430d8 (PE_parse_boot_argn_internal); matches native _PE_parse_boot_arg_str at 0xfffffff007bb3954."
+    },
+    {
+      "original": "0xfffffe000b3e1848",
+      "original_size": 304,
+      "original_sha256": "9345ab072fdbceadca265b7ba823504ded06b41afeae917155484f43ddc9d234",
+      "native_symbol": "__ZN10IOReporter12updateReportEP19IOReportChannelListjPvS2_",
+      "evidence": "24B156 com.apple.kernel 0xfffffe000b3e1848: IOReporter::updateReport(IOReportChannelList*, unsigned, void*, void*): 0x130-byte function with the same stp x26,x25,[sp,#-80]! prologue and argument moves x19=x4,x20=x3,x21=x2 as native at 0xfffffff007b5e3a8."
     }
   ],
   "data": [
