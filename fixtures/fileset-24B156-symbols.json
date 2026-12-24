@@ -3352,6 +3352,12 @@
       "native_symbol": "_PE_arm_debug_panic_hook",
       "addend": 0,
       "evidence": "24B156: __TEXT,__const 8 bytes before _empty_label (0xfffffe0007044790), identical layout to ref; loaded via GOT 0xfffffe0007f90b78 by AppleARMWatchdogTimer and written with a callback signed with PAC 0x2abe."
+    },
+    {
+      "original": "0xfffffe0007f081b8",
+      "native_symbol": "_kOSBooleanTrue",
+      "addend": 0,
+      "evidence": "24B156: __DATA_CONST,__const pointer slot fixed up to 0xfffffe000b8aa378 (__ZL14gOSBooleanTrue). com.apple.filesystems.apfs loads this slot as the \"CaseSensitive\" property value in its probe path (0xfffffff00a9b956c/0xfffffff00a9b9590, GOT 0xfffffff00844f480); paired with the already-mapped _kOSBooleanFalse slot 0x7f07380."
     }
   ],
   "sites": [
