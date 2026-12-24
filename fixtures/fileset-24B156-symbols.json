@@ -3179,6 +3179,13 @@
       "original_sha256": "734e517306ca234b291d5bc7cad7575676a7e23c2636378d5860e7aa09710589",
       "native_symbol": "__ZN25IOGeneralMemoryDescriptor12setOwnershipEP4taskij",
       "evidence": "24B156 com.apple.kernel 0xb3a4b14 (size 0x3c): IOGeneralMemoryDescriptor::setOwnership(task*, int, int). Rejects kIOMemoryRemote (flags bit 2 at +34) with 0xe00002d9, checks iokit_iomd_setownership_enabled, then tail-calls the IOMemoryDescriptor base implementation with the descriptor and arguments. Native at 0xfffffff007b06358. Called by com.apple.iokit.IOSurface at 0xfffffff00a395670."
+    },
+    {
+      "original": "0xfffffe000b35b93c",
+      "original_size": 260,
+      "original_sha256": "649d4f0f6d131296bc80a5454810464c98f649126bf414c7e721ce844231f5bc",
+      "native_symbol": "__ZN9IOService12nameMatchingEPKcP12OSDictionary",
+      "evidence": "24B156 com.apple.kernel 0xb35b93c (size 0x104): IOService::nameMatching(const char*, OSDictionary*). Converts the C string to an OSSymbol, creates a 2-capacity dictionary if matching is NULL, sets the name-match property key to the symbol, releases the symbol and returns the dictionary. Matches native nameMatching(const char*, OSDictionary*) at 0xfffffff007abfbd4; called by AMFI at 0xfffffff009274ea0 (x0 string, x1 NULL)."
     }
   ],
   "data": [
