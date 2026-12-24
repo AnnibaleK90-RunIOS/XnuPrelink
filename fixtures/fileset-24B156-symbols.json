@@ -3116,6 +3116,13 @@
       "original_sha256": "7ff96bfa94fa5df01754f93ee12ee01245ed1c9e5625bc2e44369304aa9935e7",
       "native_symbol": "_proc_get_syscall_filter_mask_size",
       "evidence": "24B156 com.apple.kernel 0xb150d74 (size 0x34): three-way size selector: w0=0 -> 0, w0=1 -> 128, w0=2 -> global value (ldrsw from 0x7...,#1520), otherwise 558. Matches native _proc_get_syscall_filter_mask_size at 0xfffffff007899b14. Called by com.apple.security.sandbox at 0xfffffff00a92cdb8 with x0=0."
+    },
+    {
+      "original": "0xfffffe000b35ad2c",
+      "original_size": 220,
+      "original_sha256": "0310fea6a42438d49211a970087fb77f3911f07126e8da76a50aaa25a740919e",
+      "native_symbol": "__ZN9IOService19copyMatchingServiceEP12OSDictionary",
+      "evidence": "24B156 com.apple.kernel 0xb35ad2c (size 0xdc): copyMatchingService(matching). Locks the IOService notification lock (fast-path casa at +8/+24, unlock at +32), calls 0xfffffe000b34bd9c copyExistingServices(matching, kIOServiceMatchedState=4, kIONotifyOnce=0), then unlocks and returns the service. Matches IOService::copyMatchingService in iokit/Kernel/IOService.cpp:6410 and native __ZN9IOService19copyMatchingServiceEP12OSDictionary at 0xfffffff007ac03f0. Called by com.apple.security.sandbox at 0xfffffff00a92d7a4 with x0=matching dictionary."
     }
   ],
   "data": [
