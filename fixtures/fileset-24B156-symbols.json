@@ -2969,6 +2969,13 @@
       "original_sha256": "3391dfee0e94ae2f1fccdbbf5a89f721ff79b6c7e288bbcb87826d1f9773019e",
       "native_symbol": "_lck_mtx_alloc_init",
       "evidence": "24B156 com.apple.kernel 0xac24578: matches native _lck_mtx_alloc_init (0xfffffff00733cbf4). It calls kalloc_type_impl_internal with the lock type descriptor (original 0x7f0b940), initializes the returned lock with w8=0x22000000|low24(group+4), zeroes the owner field, takes a reference on lck_grp at group+0x10 and returns the lock; the native function uses the same descriptor at 0x729b000+2992, same 0x22000000 bfxil pattern and lck_grp_reference call."
+    },
+    {
+      "original": "0xfffffe000b32b134",
+      "original_size": 16,
+      "original_sha256": "e225a3b1188c3b1869eb75c4ccd0aa47cbd5bb77689e849ffef68a6266055c11",
+      "native_symbol": "_IOLockAlloc",
+      "evidence": "24B156 com.apple.kernel 0xb32b134: 16-byte wrapper that loads the IOLockGroup pointer at 0x7f0... and tail-branches to 0xfffffe000ac24578 (_lck_mtx_alloc_init); matches native _IOLockAlloc at 0xfffffff007a98b70 which loads the same group and branches to lck_mtx_alloc_init. First hit from IOCryptoAcceleratorFamily at 0xfffffff009ff7a64."
     }
   ],
   "data": [
