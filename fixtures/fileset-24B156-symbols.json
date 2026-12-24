@@ -3235,6 +3235,13 @@
       "original_sha256": "873481dfb338f034ecbabafeedb959db8d9429668c0e6d3b871378eaafa5933a",
       "native_symbol": "__get_commpage_priv_address",
       "evidence": "24B156 com.apple.kernel 0xadb8638 (16 bytes): bti c; adrp x8; ldr x0,[x8,#1920]; ret. Returns the global commpage_rw_addr pointer; matches native __get_commpage_priv_address at 0xfffffff007563f70. Called by com.apple.filesystems.apfs at 0xfffffff00aa921f8, which reads the byte at offset 0x13 (CPU capability bit) of the returned commpage."
+    },
+    {
+      "original": "0xfffffe000ada45f8",
+      "original_size": 84,
+      "original_sha256": "228671a29ce3fca20273d1ee481efcc41ea667db47eee1cfec153a6e29b0a0b7",
+      "native_symbol": "_lck_spin_init",
+      "evidence": "24B156 com.apple.kernel 0xada45f8: lck_spin_init. Marks the lock as type 17, clears it, and increments the lock group reference count when a group is supplied; matches native _lck_spin_init at 0xfffffff00754c944. Called by com.apple.filesystems.apfs at 0xfffffff00aa6ffe0."
     }
   ],
   "data": [
