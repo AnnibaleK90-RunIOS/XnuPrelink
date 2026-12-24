@@ -3249,6 +3249,13 @@
       "original_sha256": "3eb2a0cce38b570f2a296f0f64aefdf64159ae6e19d331e0c58355bcd9f1deb3",
       "native_symbol": "_IOFreeTypeImpl",
       "evidence": "24B156 com.apple.kernel 0xb32a3a8: bti c; b 0xfffffe000ac1fcd8 (IOFreeTypeImpl). APFS calls it at 0xfffffff00aa95094 with x0 = kalloc type view (APFS __DATA_CONST 0xfffffff00844b458) and x1 = object pointer, matching IOFreeTypeImpl(kalloc_type_view_t, void*). Native _IOFreeTypeImpl is at 0xfffffff007a9a34c."
+    },
+    {
+      "original": "0xfffffe000b334164",
+      "original_size": 344,
+      "original_sha256": "ec7ec958fa49392b7113b25a592d7075730e630b2db19402699ec13f2ffefbd4",
+      "native_symbol": "__ZN18IORegistryIterator11iterateOverEP15IORegistryEntryPK15IORegistryPlanej",
+      "evidence": "24B156 com.apple.kernel 0xb334164: IORegistryIterator::iterateOver(IORegistryEntry*, IORegistryPlane const*, unsigned int). Saves entry/plane/options, checks them, and allocates an iterator over the given plane with options. Matches native symbol at 0xfffffff007aa3428. Called by com.apple.iokit.IOStorageFamily at 0xfffffff00a367578 with options=2."
     }
   ],
   "data": [
