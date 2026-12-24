@@ -3165,6 +3165,13 @@
       "original_sha256": "4bfe796e059f37be7f059819b16cee0502c6f4de7744a7b63ba8aa78ee5199a6",
       "native_symbol": "_register_decmpfs_decompressor",
       "evidence": "24B156 com.apple.kernel 0xae57c64 (size 336): validates compression_type <= 254 and registration non-null, checks (registration->flags | 2) == 3, locks the decompressors rwlock and fills the decompressor slot. Matches native _register_decmpfs_decompressor at 0xfffffff0076079f4. Called by com.apple.AppleFSCompression.AppleFSCompressionTypeZlib at 0xfffffff008bce33c."
+    },
+    {
+      "original": "0xfffffe000b32a6e0",
+      "original_size": 76,
+      "original_sha256": "d9146f030bae6c55f3e074fa39cf7f91b309625c8a14e6b414d77abe83cf86d1",
+      "native_symbol": "_IOMallocZero",
+      "evidence": "24B156 com.apple.kernel 0xb32a6e0 (size 0x4c): zeroing typed allocation. Calls the kalloc_ext path with Z_WAITOK|Z_ZERO (0x4100 plus the IOMalloc tag bits 0x3000000), then bumps the allocation counter at 0x7c... (977?). Matches native _IOMallocZero at 0xfffffff007a9521c (wrapper to IOMalloc_internal with flags 0x1004). Called by com.apple.iokit.IOSurface at 0xfffffff00a390f30."
     }
   ],
   "data": [
