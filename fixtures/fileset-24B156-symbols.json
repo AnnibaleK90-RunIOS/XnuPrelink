@@ -3172,6 +3172,13 @@
       "original_sha256": "d9146f030bae6c55f3e074fa39cf7f91b309625c8a14e6b414d77abe83cf86d1",
       "native_symbol": "_IOMallocZero",
       "evidence": "24B156 com.apple.kernel 0xb32a6e0 (size 0x4c): zeroing typed allocation. Calls the kalloc_ext path with Z_WAITOK|Z_ZERO (0x4100 plus the IOMalloc tag bits 0x3000000), then bumps the allocation counter at 0x7c... (977?). Matches native _IOMallocZero at 0xfffffff007a9521c (wrapper to IOMalloc_internal with flags 0x1004). Called by com.apple.iokit.IOSurface at 0xfffffff00a390f30."
+    },
+    {
+      "original": "0xfffffe000b3a4b14",
+      "original_size": 60,
+      "original_sha256": "734e517306ca234b291d5bc7cad7575676a7e23c2636378d5860e7aa09710589",
+      "native_symbol": "__ZN25IOGeneralMemoryDescriptor12setOwnershipEP4taskij",
+      "evidence": "24B156 com.apple.kernel 0xb3a4b14 (size 0x3c): IOGeneralMemoryDescriptor::setOwnership(task*, int, int). Rejects kIOMemoryRemote (flags bit 2 at +34) with 0xe00002d9, checks iokit_iomd_setownership_enabled, then tail-calls the IOMemoryDescriptor base implementation with the descriptor and arguments. Native at 0xfffffff007b06358. Called by com.apple.iokit.IOSurface at 0xfffffff00a395670."
     }
   ],
   "data": [
