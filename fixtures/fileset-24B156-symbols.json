@@ -3088,6 +3088,13 @@
       "original_sha256": "9345ab072fdbceadca265b7ba823504ded06b41afeae917155484f43ddc9d234",
       "native_symbol": "__ZN10IOReporter12updateReportEP19IOReportChannelListjPvS2_",
       "evidence": "24B156 com.apple.kernel 0xfffffe000b3e1848: IOReporter::updateReport(IOReportChannelList*, unsigned, void*, void*): 0x130-byte function with the same stp x26,x25,[sp,#-80]! prologue and argument moves x19=x4,x20=x3,x21=x2 as native at 0xfffffff007b5e3a8."
+    },
+    {
+      "original": "0xfffffe000b3062f8",
+      "original_size": 1416,
+      "original_sha256": "e85627d64f13e133ceb99fad1463409706c90c61ac782d2cc06a1a9daf718407",
+      "native_symbol": "_os_log_create",
+      "evidence": "24B156 com.apple.kernel 0xb3062f8 (size 0x588): os_log_create(subsystem, category) called by AMFI at 0xfffffff009275438 with two string arguments. Builds the log object and initializes the format/osal state; sits immediately before __os_log_internal at 0xb306880, matching native _os_log_create at 0xfffffff007a6c3b0."
     }
   ],
   "data": [
