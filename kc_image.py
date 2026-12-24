@@ -192,14 +192,32 @@ def scan(code, pc, with_origins=False):
             continue
         if word & 0x9f000000 == 0x90000000:
             immediate = signed(((word >> 5) & 0x7ffff) << 2 | ((word >> 29) & 3), 21)
-            pages[word & 31] = ((here & ~4095) + (immediate << 12), here)
+            if word & 31 != 31:
+                pages[word & 31] = ((here & ~4095) + (immediate << 12), here)
             shape.append(word & 0x9f00001f)
             continue
         if word & 0x9f000000 == 0x10000000:
             ref = (here, here + signed(((word >> 5) & 0x7ffff) << 2 | ((word >> 29) & 3), 21), 'adr')
-            refs.append(ref + (None, 0) if with_origins else ref)
+            if word & 31 != 31:
+                refs.append(ref + (None, 0) if with_origins else ref)
             shape.append(word & 0x9f00001f)
             pages.pop(word & 31, None)
+            continue
+        # MOV (register), move-wide immediates and MRS write only their
+        # destination GPR. Preserve independent ADRP facts; a 64-bit MOV can
+        # also carry the same proven page address to another register.
+        if word & 0xffe0ffe0 in (0xaa0003e0, 0x2a0003e0):
+            destination, source = word & 31, (word >> 16) & 31
+            value = pages.get(source) if word & 0x80000000 else None
+            pages.pop(destination, None)
+            if value is not None and destination != 31:
+                pages[destination] = value
+            shape.append(word)
+            continue
+        if ((word & 0x1f800000 == 0x12800000 and (word >> 29) & 3 != 1) or
+                word & 0xfff00000 == 0xd5300000):
+            pages.pop(word & 31, None)
+            shape.append(word)
             continue
         base = (word >> 5) & 31
         if word & 0xff800000 == 0x91000000 and base in pages:

@@ -317,6 +317,8 @@ def main():
                         help='Explicit original void(void) policy initializer, called before lockdown; requires source ABI')
     parser.add_argument('--fileset-map', type=Path, help='existing exact-input pairing for an MH_FILESET cache')
     parser.add_argument('--fileset-reference', type=Path, help='symbol-bearing comparison kernel for fileset matching')
+    parser.add_argument('--fileset-no-reference-order', action='store_true',
+                        help='disable function-order and neighboring-data-offset inference for a different source ABI')
     parser.add_argument('--allow-missing', action='store_true',
                         help='MH_FILESET only: emit an experimental image with incomplete mappings')
     args = parser.parse_args()
@@ -343,6 +345,9 @@ def main():
                 parser.error('fileset map predates the current matching checks; regenerate it')
             if reference_data is not None and pairing.get('reference_sha256') != reference_hash:
                 parser.error('fileset map does not match the supplied reference kernel')
+            if pairing.get('method') != 'symbol-names' and \
+                    pairing.get('reference_order') != (not args.fileset_no_reference_order):
+                parser.error('fileset map does not match the reference-order policy')
         else:
             pairing = None
             if map_path.is_file():
@@ -351,7 +356,9 @@ def main():
                     validate_map(original_data, native_data, cached)
                     from fileset_names import expected_signature
                     if (cached.get('matcher_version') == MATCHER_VERSION and cached.get('matcher_signature') == expected_signature(cached)
-                            and cached.get('reference_sha256') == reference_hash):
+                            and cached.get('reference_sha256') == reference_hash
+                            and (cached.get('method') == 'symbol-names' or
+                                 cached.get('reference_order') == (not args.fileset_no_reference_order))):
                         pairing = cached
                 except ValueError:
                     pass
@@ -361,7 +368,8 @@ def main():
                 if symbol_bearing(original_data):
                     pairing = match_by_names(original_data, native_data)
                 else:
-                    pairing = match_images(original_data, native_data, reference_data=reference_data)
+                    pairing = match_images(original_data, native_data, reference_data=reference_data,
+                                           reference_order=not args.fileset_no_reference_order)
                 atomic_write(map_path, (json.dumps(pairing, indent=2) + '\n').encode())
         # An experimental image binds every unmatched function start to the
         # panic stub, so an unknown call reports its site instead of jumping to
@@ -375,8 +383,8 @@ def main():
         # The old static-prelink --slide option is not applied to this format.
         write_candidate(image, report, args.output, args.output.with_suffix('.json'), args.allow_missing)
         return
-    if args.fileset_map or args.fileset_reference or args.allow_missing:
-        parser.error('--fileset-map, --fileset-reference and --allow-missing require an MH_FILESET input')
+    if args.fileset_map or args.fileset_reference or args.fileset_no_reference_order or args.allow_missing:
+        parser.error('fileset matching options and --allow-missing require an MH_FILESET input')
     image, report = emit(native_data, original_data, args.root, args.slide, initializers)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_bytes(image)

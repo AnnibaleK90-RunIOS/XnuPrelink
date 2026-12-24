@@ -9,11 +9,11 @@ import json
 import struct
 from pathlib import Path
 
-from kc_image import Image, scan
+from kc_image import Image, scan, signed
 from fileset_shape import checked_shape
 
 EXEC_SEGMENTS = ('__TEXT_EXEC', '__TEXT_BOOT_EXEC', '__KLD', '__LAST')
-MATCHER_VERSION = 8
+MATCHER_VERSION = 14
 
 
 def matcher_signature():
@@ -141,7 +141,7 @@ class Matcher:
             left, right = self.original.functions.get(orig), self.native.functions.get(native)
             if left and right and left['digest'] != right['digest']:
                 return False
-        if orig in self.pairs or native in self.reverse and how not in ('vtable', 'reviewed', 'metaclass-getter'):
+        if orig in self.pairs or native in self.reverse and how not in ('vtable', 'reviewed', 'metaclass-getter', 'checked-alias', 'vtable-ctor-alias'):
             self.conflicts.append({'kind': 'double-bind', 'orig': f'{orig:#x}',
                                    'native': f'{native:#x}', 'via': how})
             return False
@@ -199,7 +199,9 @@ class Matcher:
         The additional image is only a naming reference. Final addresses always
         come from the actual native kernel; graph/string guesses do not transfer.
         """
-        accepted = {'shape', 'pac-checked-shape', 'reference-shape', 'reviewed'}
+        accepted = {'shape', 'pac-checked-shape', 'reference-shape', 'reviewed',
+                    'vtable', 'metaclass-getter', 'vtable-ctor', 'vtable-ctor-alias', 'call-sites',
+                    'unique-data-user', 'pac-signature'}
         bound = 0
         for key, value in pairing['functions'].items():
             if value['how'] not in accepted:
@@ -212,6 +214,72 @@ class Matcher:
                        if name in self.native.named_functions}
             if len(targets) == 1:
                 bound += self.bind(orig, next(iter(targets)), 'reference-symbol')
+        return bound
+
+    def anchor_reference_verified(self, reference, pairing, known):
+        """Transfer Pass 1 string/data-users/calls identities only when corroborated in native."""
+        bound = 0
+        for key, value in pairing['functions'].items():
+            how = value['how']
+            if how not in ('string', 'data-users', 'calls'):
+                continue
+            orig, ref = int(key, 16), int(value['native'], 16)
+            if orig in self.pairs:
+                continue
+            names = [name for name in reference.symbol_names.get(ref, ())
+                     if reference.named_functions.get(name) == ref and
+                     not any(part in name for part in ('.cold.', 'OUTLINED_FUNCTION', '.llvm.'))]
+            targets = {self.native.named_functions[name] for name in names
+                       if name in self.native.named_functions}
+            if len(targets) != 1:
+                continue
+            native = next(iter(targets))
+            if native in self.reverse:
+                continue
+            o_fn, n_fn = self.original.functions.get(orig), self.native.functions.get(native)
+            if not o_fn or not n_fn:
+                continue
+            o_str, n_str = set(o_fn['strings'].values()), set(n_fn['strings'].values())
+            if o_str and n_str and not (o_str & n_str):
+                continue
+            if how == 'string':
+                if not (o_str & n_str):
+                    continue
+            elif how == 'data-users':
+                o_known = {known[a][0] for _, a in o_fn['refs'] if a in known}
+                n_refs = {a for _, a in n_fn['refs']}
+                if not (o_known & n_refs):
+                    continue
+            else:
+                o_out = {self.pairs[c] for c in self.original.callees[orig] if c in self.pairs and c != orig}
+                o_in = {self.pairs[c] for c in self.original.callers[orig] if c in self.pairs and c != orig}
+                shared = len(o_out & self.native.callees[native]) + len(o_in & self.native.callers[native])
+                if shared < 2 and not (shared == 1 and len(o_out) + len(o_in) <= 2):
+                    continue
+            bound += self.bind(orig, native, 'reference-verified')
+        return bound
+
+    VPTR_POISON_BODIES = {
+        bytes.fromhex('5f2403d508008092080000f9c0035fd6'),  # bti c; mov x8, #-1; str x8, [x0]; ret
+        bytes.fromhex('08008092080000f9c0035fd6'),          # mov x8, #-1; str x8, [x0]; ret
+    }
+
+    def pair_empty_destructors(self, targets):
+        """Bind Apple-hardened empty D2 destructors (vptr=-1; ret) to native OSMetaClassBase::D2."""
+        base_d2 = self.native.named_functions.get('__ZN15OSMetaClassBaseD2Ev')
+        if base_d2 is None:
+            return 0
+        bound = 0
+        for orig in sorted(targets):
+            if orig in self.pairs or orig not in self.original.functions:
+                continue
+            fn = self.original.functions[orig]
+            if fn['end'] - orig not in (12, 16):
+                continue
+            if self.original.image.read(orig, fn['end'] - orig) in self.VPTR_POISON_BODIES:
+                self.pairs[orig] = base_d2
+                self.how[orig] = 'empty-destructor'
+                bound += 1
         return bound
 
     def anchor_reference_order(self, reference, pairing, rounds=4):
@@ -288,7 +356,7 @@ class Matcher:
                 bound += self.bind(orig, next(iter(targets)), 'reference-order')
         return bound
 
-    def reference_data(self, reference, pairing, targets, known):
+    def reference_data(self, reference, pairing, targets, known, allow_offsets=True):
         """Name data targets through the reference: paired data, or a fixed offset from the
         nearest paired object of the same section that lands on a reference symbol."""
         pairs = {int(k, 16): int(v['native'], 16) for k, v in pairing['data'].items()}
@@ -304,6 +372,8 @@ class Matcher:
                 continue
             ref = pairs.get(target)
             if ref is None:
+                if not allow_offsets:
+                    continue
                 index = bisect_right(anchors, target) - 1
                 if index < 0 or target - anchors[index] > 0x10000:
                     continue
@@ -314,13 +384,34 @@ class Matcher:
                 if index + 1 < len(anchors) and anchors[index + 1] - target < 0x10000 and \
                         pairs[anchors[index + 1]] - ref != anchors[index + 1] - target:
                     continue
-            if reference.section_of(ref).split(',')[1] != self.original.section_of(target).split(',')[1]:
+            ref_sec, orig_sec = reference.section_of(ref), self.original.section_of(target)
+            if ',' not in ref_sec or ',' not in orig_sec or ref_sec.split(',')[1] != orig_sec.split(',')[1]:
                 continue
             name, addend = reference.name_at(ref)
             if name is None or addend not in (0, 16) or (addend and not name.startswith('__ZTV')):
                 continue
             if reference.symbol_names.get(ref - addend, ()) and len(natives.get(name, ())) == 1:
-                known[target] = (next(iter(natives[name])) + addend, 'reference-data')
+                native = next(iter(natives[name]))
+                how = 'reference-data'
+                if name.startswith('__ZTV'):
+                    base = target - addend
+                    # A named table must retain the complete PAC layout in
+                    # both source kernels. Transfer table identity only from
+                    # a directly paired, identified comparison table.
+                    left = vtable_slots(self.original, base)
+                    middle = vtable_slots(reference, ref - addend)
+                    right = vtable_slots(self.native, native)
+                    if len(left) < 2 or len(left) != len(middle) or len(left) != len(right) or \
+                            any(a[1:] != b[1:] or a[1:] != c[1:] for a, b, c in zip(left, middle, right)):
+                        continue
+                    proof = pairing['data'].get(hex(base), {})
+                    if proof.get('how') in ('vtable-layout', 'vtable-user', 'metaclass-vtable') and \
+                            int(proof['native'], 16) == ref - addend:
+                        if base != target and base not in known:
+                            known[base] = (native, 'reference-vtable')
+                            added += 1
+                        how = 'reference-vtable' if not addend else how
+                known[target] = (native + addend, how)
                 added += 1
         return added
 
@@ -352,6 +443,15 @@ class Matcher:
             if len(slots) == 1:
                 known[target] = (next(iter(slots)), 'slot')
                 added += 1
+            elif len(slots) > 1 and self.original.section_of(target) == '__DATA_CONST,__const':
+                # Read-only const OSMetaClass* slots (Class::metaClass and
+                # Subclass::superClass) all carry the identical &Class::gMetaClass value.
+                if any(nm.endswith('10gMetaClassE') for nm in self.native.symbol_names.get(native_object, ())):
+                    mc_slots = [s for s in slots if self.native.section_of(s) == '__DATA_CONST,__const'
+                                and any(nm.endswith('9metaClassE') for nm in self.native.symbol_names.get(s, ()))]
+                    if len(mc_slots) == 1:
+                        known[target] = (mc_slots[0], 'slot')
+                        added += 1
         return added
 
     def pair_sysctl_variables(self, targets, known):
@@ -708,20 +808,27 @@ class Matcher:
 
     def pair_reference_shapes(self, known):
         """Disambiguate equal-shaped methods by every data operand and call site."""
+        orig_cfns = getattr(self.original, 'checked_functions', None) or self.original.functions
+        nat_cfns = getattr(self.native, 'checked_functions', None) or self.native.functions
         shapes = defaultdict(list)
-        for n, fn in self.native.functions.items():
-            shapes[fn['digest'],fn['length']].append(n)
+        for n, fn in nat_cfns.items():
+            shapes[fn['digest'], fn['length']].append(n)
         proposals, claimed = [], Counter()
-        for o,left in self.original.functions.items():
-            if o in self.pairs or not any(a in known for _,a in left['refs']):
+        for o, left in orig_cfns.items():
+            if o in self.pairs:
+                continue
+            o_end = self.original.functions[o]['end']
+            has_known_ref = any(a in known for _, a in left['refs'])
+            has_known_call = any(not (o <= a < o_end) and a in self.pairs for _, a in left['calls'])
+            if not has_known_ref and not has_known_call:
                 continue
             candidates = []
-            for n in shapes[left['digest'],left['length']]:
-                right = self.native.functions[n]
+            for n in shapes[left['digest'], left['length']]:
+                right = nat_cfns[n]
                 if len(left['refs']) != len(right['refs']) or len(left['calls']) != len(right['calls']):
                     continue
                 valid = True
-                for (site,address),(other,target) in zip(left['refs'],right['refs']):
+                for (site, address), (other, target) in zip(left['refs'], right['refs']):
                     if site != other:
                         valid = False; break
                     if address in known:
@@ -733,19 +840,18 @@ class Matcher:
                             valid = False; break
                 if not valid:
                     continue
-                for (site,address),(other,target) in zip(left['calls'],right['calls']):
+                for (site, address), (other, target) in zip(left['calls'], right['calls']):
                     if site != other:
                         valid = False; break
-                    if o <= address < left['end']:
-                        if target-n != address-o:
-                            valid = False; break
+                    if o <= address < o_end:
+                        continue
                     elif self.pairs.get(address) != target:
                         valid = False; break
                 if valid:
                     candidates.append(n)
             if len(candidates) == 1:
-                proposals.append((o,candidates[0]));claimed[candidates[0]] += 1
-        return sum(self.bind(o,n,'reference-shape') for o,n in proposals if claimed[n] == 1)
+                proposals.append((o, candidates[0])); claimed[candidates[0]] += 1
+        return sum(self.bind(o, n, 'reference-shape') for o, n in proposals if claimed[n] == 1)
 
     def diversity_data(self, known):
         """A diversity held by one target per side names that target; binds functions and data."""
@@ -764,6 +870,50 @@ class Matcher:
                 known[orig] = (native, 'diversity')
         return collisions
 
+    def pair_checked_aliases(self, known):
+        """Allow compiler aliases only after checking the whole body and every operand.
+
+        An already-used target is valid when the entire normalized function,
+        identified data operands and external calls agree. Unknown data or calls
+        never supply an alias identity. Different native addresses are equivalent
+        only when their complete operand signatures are identical as well.
+        """
+        shapes = defaultdict(list)
+        for n, fn in self.native.checked_functions.items():
+            if not any('.cold.' in name for name in self.native.symbol_names.get(n, ())):
+                shapes[fn['digest'], fn['length']].append(n)
+        added = 0
+        for o, left in self.original.checked_functions.items():
+            if o in self.pairs or not (left['refs'] or left['calls']):
+                continue
+            valid = []
+            for n in shapes[left['digest'], left['length']]:
+                right = self.native.checked_functions[n]
+                if len(left['refs']) != len(right['refs']) or len(left['calls']) != len(right['calls']):
+                    continue
+                for (site, address), (other, target) in zip(left['refs'], right['refs']):
+                    expected = known.get(address, (self.pairs.get(address),))[0]
+                    string = self.original.image.cstring(address) if expected is None else None
+                    if site != other or (expected != target if expected is not None else
+                                         string is None or string != self.native.image.cstring(target)):
+                        break
+                else:
+                    end = self.original.functions[o]['end']
+                    for (site, address), (other, target) in zip(left['calls'], right['calls']):
+                        internal = o <= address < end
+                        if (site != other or (internal and not n <= target < self.native.functions[n]['end'])
+                                or (not internal and self.pairs.get(address) != target)):
+                            break
+                    else:
+                        signature = (tuple(right['refs']), tuple((site, ('internal', target-n)
+                                     if n <= target < self.native.functions[n]['end'] else target)
+                                     for site, target in right['calls']))
+                        valid.append((n, signature))
+            if valid and len({signature for _, signature in valid}) == 1:
+                target = min((n for n, _ in valid), key=lambda n: (n not in self.reverse, n))
+                added += self.bind(o, target, 'checked-alias')
+        return added
+
     def anchor_vtables(self, known):
         """Match slots only within an identified table with the same complete PAC layout.
 
@@ -775,7 +925,7 @@ class Matcher:
         votes = defaultdict(set)
         identified = set()
         for orig, (native, how) in known.items():
-            if how not in ('refs', 'vtable-layout', 'vtable-user', 'metaclass-vtable') or not any(name.startswith('__ZTV')
+            if how not in ('refs', 'vtable-layout', 'vtable-user', 'metaclass-vtable', 'reference-vtable') or not any(name.startswith('__ZTV')
                                        for name in self.native.symbol_names.get(native, ())):
                 continue
             if self.original.image.read(orig, 16) != bytes(16) or self.native.image.read(native, 16) != bytes(16):
@@ -785,7 +935,7 @@ class Matcher:
                 continue
             for a, b in zip(left, right):
                 votes[a[0]].add(b[0])
-                if how in ('metaclass-vtable','vtable-user'):
+                if how in ('metaclass-vtable','vtable-user','reference-vtable'):
                     identified.add(a[0])
         added = 0
         for orig, targets in votes.items():
@@ -923,51 +1073,482 @@ class Matcher:
                 if not any('12getMetaClassEv' in name and any(cls in name for cls in table_names)
                            for name in self.native.symbol_names.get(method,())):
                     continue
-                originals = [o for o,n in self.pairs.items() if n == method and
-                             self.how[o] in ('reference-shape','shape','vtable','reviewed','metaclass-getter')]
+                originals = [o for o, n in self.pairs.items() if n == method and
+                             self.how[o] in ('reference-shape', 'shape', 'pac-checked-shape', 'vtable', 'reviewed', 'metaclass-getter')]
                 for orig_method in originals:
-                    left_fn,right_fn = self.original.functions[orig_method],self.native.functions[method]
+                    left_fn, right_fn = self.comparable_functions(orig_method, method)
                     if left_fn['digest'] != right_fn['digest'] or len(left_fn['refs']) != 1 or len(right_fn['refs']) != 1:
                         continue
-                    original_meta,native_meta = left_fn['refs'][0][1],right_fn['refs'][0][1]
-                    if known.get(original_meta,(None,))[0] != native_meta:
+                    original_meta, native_meta = left_fn['refs'][0][1], right_fn['refs'][0][1]
+                    if known.get(original_meta, (None,))[0] != native_meta:
                         continue
                     if not any('10gMetaClassE' in name and any(cls in name for cls in table_names)
-                               for name in self.native.symbol_names.get(native_meta,())):
+                               for name in self.native.symbol_names.get(native_meta, ())):
                         continue
                     for site in uses[orig_method]:
-                        orig = site-16-index*8
+                        orig = site - 16 - index * 8
                         if orig in known:
                             continue
                         try:
-                            if self.original.image.read(orig,16) != bytes(16):
+                            if self.original.image.read(orig, 16) != bytes(16):
                                 continue
                         except ValueError:
                             continue
-                        left = vtable_slots(self.original,orig)
-                        if len(left) == len(right) and all(a[1:] == b[1:] for a,b in zip(left,right)):
-                            known[orig] = (native,'metaclass-vtable');added += 1
+                        left = vtable_slots(self.original, orig)
+                        if len(left) == len(right) and all(a[1:] == b[1:] for a, b in zip(left, right)):
+                            known[orig] = (native, 'metaclass-vtable'); added += 1
         return added
 
     def pair_metaclass_getters(self, known):
-        """Identify getMetaClass by its sole known metaobject and exact code shape."""
+        """Identify getMetaClass by its sole known metaobject and normalized code shape."""
+        orig_cfns = getattr(self.original, 'checked_functions', None) or self.original.functions
+        nat_cfns = getattr(self.native, 'checked_functions', None) or self.native.functions
         getters = defaultdict(set)
-        for n,fn in self.native.functions.items():
+        for n, fn in self.native.functions.items():
             if fn['calls'] or len(fn['refs']) != 1:
                 continue
-            names = [name for name in self.native.symbol_names.get(n,()) if name.endswith('12getMetaClassEv')]
+            names = [name for name in self.native.symbol_names.get(n, ()) if name.endswith('12getMetaClassEv')]
             address = fn['refs'][0][1]
-            if not names or not any(name.endswith('10gMetaClassE') for name in self.native.symbol_names.get(address,())):
+            if not names or not any(name.endswith('10gMetaClassE') for name in self.native.symbol_names.get(address, ())):
                 continue
-            getters[address,fn['digest'],fn['length']].add(n)
+            cfn = nat_cfns[n]
+            getters[address, cfn['digest'], cfn['length']].add(n)
         added = 0
-        for o,fn in self.original.functions.items():
+        for o, fn in self.original.functions.items():
             if o in self.pairs or fn['calls'] or len(fn['refs']) != 1:
                 continue
-            target = known.get(fn['refs'][0][1],(None,))[0]
-            candidates = getters.get((target,fn['digest'],fn['length']),())
+            target = known.get(fn['refs'][0][1], (None,))[0]
+            cfn = orig_cfns[o]
+            candidates = getters.get((target, cfn['digest'], cfn['length']), ())
             if len(candidates) == 1:
-                added += self.bind(o,next(iter(candidates)),'metaclass-getter')
+                added += self.bind(o, next(iter(candidates)), 'metaclass-getter')
+        return added
+
+    @staticmethod
+    def _extract_metaclasses(side, ctor_addrs):
+        found, mc_vtables = defaultdict(set), defaultdict(set)
+        callers = set()
+        for c in ctor_addrs:
+            callers |= side.callers[c]
+        for fn_start in sorted(callers):
+            fn = side.functions[fn_start]
+            code = side.image.read(fn_start, fn['end'] - fn_start)
+            words = struct.unpack(f'<{len(code) // 4}I', code)
+            pages, vals, last_class = {}, {}, None
+            for idx, w in enumerate(words):
+                pc = fn_start + idx * 4
+                if w & 0x9f000000 == 0x90000000:
+                    rd = w & 31
+                    imm = signed(((w >> 5) & 0x7ffff) << 2 | ((w >> 29) & 3), 21)
+                    if rd != 31:
+                        pages[rd] = (pc & ~4095) + (imm << 12)
+                        vals.pop(rd, None)
+                    continue
+                if w & 0x9f000000 == 0x10000000:
+                    rd = w & 31
+                    imm = signed(((w >> 5) & 0x7ffff) << 2 | ((w >> 29) & 3), 21)
+                    if rd != 31:
+                        vals[rd] = pc + imm
+                        pages.pop(rd, None)
+                    continue
+                if w & 0xff800000 == 0x91000000:
+                    rd, rn = w & 31, (w >> 5) & 31
+                    shift = 12 if (w & 0x400000) else 0
+                    imm = ((w >> 10) & 0xfff) << shift
+                    if rn in pages and rd != 31:
+                        vals[rd] = pages[rn] + imm
+                    elif rn in vals and rd != 31:
+                        vals[rd] = vals[rn] + imm
+                    else:
+                        vals.pop(rd, None)
+                    pages.pop(rd, None)
+                    continue
+                if w & 0xffe0ffe0 == 0xaa0003e0:
+                    rd, rm = w & 31, (w >> 16) & 31
+                    if rd != 31:
+                        if rm in vals:
+                            vals[rd] = vals[rm]
+                        else:
+                            vals.pop(rd, None)
+                        if rm in pages:
+                            pages[rd] = pages[rm]
+                        else:
+                            pages.pop(rd, None)
+                    continue
+                if w & 0x7c000000 == 0x14000000:
+                    target = pc + signed(w & 0x3ffffff, 26) * 4
+                    if target in ctor_addrs:
+                        x0, x1 = vals.get(0), vals.get(1)
+                        if x1 is not None and not side.in_exec(x1):
+                            name = side.image.cstring(x1)
+                            if name and len(name) >= 2:
+                                last_class = name
+                                if x0 is not None and not side.in_exec(x0) and side.in_mapped(x0):
+                                    found[name].add(x0)
+                    for r in range(19):
+                        vals.pop(r, None)
+                        pages.pop(r, None)
+                    continue
+                if last_class and (w & 0xffc00000 == 0xf9000000):
+                    rt = w & 31
+                    if ((w >> 10) & 0xfff) == 0 and rt in vals:
+                        vt = vals[rt] - 16
+                        if side.in_mapped(vt):
+                            try:
+                                if side.image.read(vt, 16) == bytes(16) and len(vtable_slots(side, vt)) >= 2:
+                                    mc_vtables[last_class].add(vt)
+                                    last_class = None
+                            except ValueError:
+                                pass
+                    continue
+                if w & 0xffc00000 == 0xf9400000:
+                    rd = w & 31
+                    vals.pop(rd, None)
+                    pages.pop(rd, None)
+        return found, mc_vtables
+
+    def anchor_metaclasses(self, known):
+        """Identify gMetaClass objects and MetaClass vtables from OSMetaClass constructor calls."""
+        anchor_str = "OSMetaClass: preModLoad() wasn't called for class %s (runtime internal error)."
+        o_ctors = set(self.original.string_owners.get(anchor_str, ()))
+        n_ctors = set(self.native.string_owners.get(anchor_str, ()))
+        if not o_ctors or not n_ctors:
+            return 0
+        for side, ctors in ((self.original, o_ctors), (self.native, n_ctors)):
+            extra = set()
+            for c in list(ctors):
+                for caller in side.callers[c]:
+                    fn = side.functions[caller]
+                    if not fn['strings'] and len(fn['calls']) <= 3 and len(side.callers[caller]) >= 5:
+                        extra.add(caller)
+            ctors |= extra
+        o_mc, o_vt = self._extract_metaclasses(self.original, o_ctors)
+        n_mc, n_vt = self._extract_metaclasses(self.native, n_ctors)
+        added = 0
+        for name in set(o_mc) & set(n_mc):
+            if len(o_mc[name]) == 1 and len(n_mc[name]) == 1:
+                o, n = next(iter(o_mc[name])), next(iter(n_mc[name]))
+                if o not in known:
+                    known[o] = (n, 'metaclass-ctor')
+                    added += 1
+        for name in set(o_vt) & set(n_vt):
+            if len(o_vt[name]) == 1 and len(n_vt[name]) == 1:
+                o, n = next(iter(o_vt[name])), next(iter(n_vt[name]))
+                left, right = vtable_slots(self.original, o), vtable_slots(self.native, n)
+                if o not in known and len(left) >= 2 and len(left) == len(right) and \
+                        all(a[1:] == b[1:] for a, b in zip(left, right)):
+                    known[o] = (n, 'metaclass-vtable')
+                    added += 1
+        return added
+
+    def anchor_vnodeop_descs(self, known):
+        """Identify struct vnodeop_desc objects from their vdesc_name ('vnop_*') pointer at +8."""
+        def collect(side):
+            found = defaultdict(set)
+            for site, fix in side.fixups.items():
+                if side.in_exec(site) or side.in_exec(fix[0]):
+                    continue
+                name = side.image.cstring(fix[0])
+                if name and name.startswith('vnop_') and len(name) < 64:
+                    found[name].add(site - 8)
+            return found
+        orig_vnops, nat_vnops = collect(self.original), collect(self.native)
+        added = 0
+        for name in set(orig_vnops) & set(nat_vnops):
+            if len(orig_vnops[name]) == 1 and len(nat_vnops[name]) == 1:
+                o, n = next(iter(orig_vnops[name])), next(iter(nat_vnops[name]))
+                if o not in known:
+                    known[o] = (n, 'vnodeop-desc')
+                    added += 1
+        return added
+
+    @staticmethod
+    def _extract_ossymbol_globals(side, wcn_addrs):
+        found = defaultdict(set)
+        callers = set()
+        for addr in wcn_addrs:
+            callers |= side.callers[addr]
+        for fn_start in sorted(callers):
+            fn = side.functions[fn_start]
+            code = side.image.read(fn_start, fn['end'] - fn_start)
+            words = struct.unpack(f'<{len(code) // 4}I', code)
+            pages, vals, pending = {}, {}, None
+            for idx, w in enumerate(words):
+                pc = fn_start + idx * 4
+                if w & 0x9f000000 == 0x90000000:
+                    rd = w & 31
+                    imm = signed(((w >> 5) & 0x7ffff) << 2 | ((w >> 29) & 3), 21)
+                    if rd != 31:
+                        pages[rd] = (pc & ~4095) + (imm << 12)
+                        vals.pop(rd, None)
+                    continue
+                if w & 0x9f000000 == 0x10000000:
+                    rd = w & 31
+                    imm = signed(((w >> 5) & 0x7ffff) << 2 | ((w >> 29) & 3), 21)
+                    if rd != 31:
+                        vals[rd] = pc + imm
+                        pages.pop(rd, None)
+                    continue
+                if w & 0xff800000 == 0x91000000:
+                    rd, rn = w & 31, (w >> 5) & 31
+                    shift = 12 if (w & 0x400000) else 0
+                    imm = ((w >> 10) & 0xfff) << shift
+                    if rn in pages and rd != 31:
+                        vals[rd] = pages[rn] + imm
+                    elif rn in vals and rd != 31:
+                        vals[rd] = vals[rn] + imm
+                    else:
+                        vals.pop(rd, None)
+                    pages.pop(rd, None)
+                    continue
+                if w & 0xffe0ffe0 == 0xaa0003e0:
+                    rd, rm = w & 31, (w >> 16) & 31
+                    if rd != 31:
+                        if rm in vals:
+                            vals[rd] = vals[rm]
+                        else:
+                            vals.pop(rd, None)
+                        if rm in pages:
+                            pages[rd] = pages[rm]
+                        else:
+                            pages.pop(rd, None)
+                    continue
+                if w & 0x7c000000 == 0x14000000:
+                    target = pc + signed(w & 0x3ffffff, 26) * 4
+                    pending = None
+                    if target in wcn_addrs:
+                        x0 = vals.get(0)
+                        if x0 is not None and not side.in_exec(x0):
+                            text = side.image.cstring(x0)
+                            if text and len(text) >= 2:
+                                pending = text
+                    for r in range(19):
+                        vals.pop(r, None)
+                        pages.pop(r, None)
+                    continue
+                if pending and (w & 0xffc00000 == 0xf9000000):
+                    rt, rn = w & 31, (w >> 5) & 31
+                    imm = ((w >> 10) & 0xfff) * 8
+                    if rt == 0:
+                        dst = (pages[rn] + imm) if rn in pages else ((vals[rn] + imm) if rn in vals else None)
+                        if dst is not None and not side.in_exec(dst) and side.in_mapped(dst):
+                            found[pending].add(dst)
+                        pending = None
+                    continue
+                if w & 0xffc00000 == 0xf9400000:
+                    rd = w & 31
+                    vals.pop(rd, None)
+                    pages.pop(rd, None)
+        return found
+
+    @staticmethod
+    def _kalloc_type_records(side):
+        """Index the public 64-byte kalloc_type_view by its complete type identity.
+
+        Both selected kernels retain this ABI: name at +0x10, pointer summary
+        at +0x20, flags/size at +0x28. Allocation-site names alone are not
+        unique; require the same summary, flags and size, and count every
+        record, including ones whose callers have already been matched.
+        """
+        cached = getattr(side, '_kalloc_types_cache', None)
+        if cached is not None:
+            return cached
+        records = defaultdict(set)
+        for section in side.image.sections:
+            if section['segment'] != '__DATA_CONST' or section['name'] != '__kalloc_type' or section['size'] % 64:
+                continue
+            for base in range(section['va'], section['va'] + section['size'], 64):
+                name_ptr, summary_ptr = side.fixups.get(base + 0x10), side.fixups.get(base + 0x20)
+                if not name_ptr or not summary_ptr or name_ptr[1] or summary_ptr[1]:
+                    continue
+                name = side.image.cstring(name_ptr[0])
+                if not name or not name.startswith('site.'):
+                    continue
+                try:
+                    flags, size = struct.unpack('<II', side.image.read(base + 0x28, 8))
+                    summary = bytearray()
+                    for offset in range(1024):
+                        byte = side.image.read(summary_ptr[0] + offset, 1)
+                        if byte == b'\0':
+                            break
+                        summary += byte
+                    else:
+                        continue
+                except ValueError:
+                    continue
+                if size:
+                    records[(name, bytes(summary), flags, size)].add(base)
+        side._kalloc_types_cache = records
+        return records
+
+    def anchor_kalloc_types(self, known):
+        """Identify unique, layout-compatible typed allocation views."""
+        original, native = self._kalloc_type_records(self.original), self._kalloc_type_records(self.native)
+        added = 0
+        for identity in original.keys() & native.keys():
+            if len(original[identity]) == len(native[identity]) == 1:
+                address, target = next(iter(original[identity])), next(iter(native[identity]))
+                if address not in known:
+                    known[address] = (target, 'kalloc-type')
+                    added += 1
+        return added
+
+    def anchor_ossymbol_globals(self, known):
+        """Identify global OSSymbol* pointers initialized from literal strings."""
+        n_wcn = [self.native.named_functions.get(sym) for sym in (
+            '__ZN8OSSymbol17withCStringNoCopyEPKc', '__ZN8OSSymbol11withCStringEPKc')]
+        n_wcn = [a for a in n_wcn if a is not None]
+        o_wcn = [self.reverse[a] for a in n_wcn if a in self.reverse]
+        if not o_wcn:
+            return 0
+        osym = self._extract_ossymbol_globals(self.original, set(o_wcn))
+        nsym = self._extract_ossymbol_globals(self.native, set(n_wcn))
+        added = 0
+        for name in set(osym) & set(nsym):
+            if len(osym[name]) == 1 and len(nsym[name]) == 1:
+                o, n = next(iter(osym[name])), next(iter(nsym[name]))
+                if o not in known:
+                    known[o] = (n, 'ossymbol-global')
+                    added += 1
+        return added
+
+    def pair_vtable_ctors(self, known):
+        """Identify unique inlined C2(const OSMetaClass*) constructors from their signed vtable store."""
+        vt_to_ctor = {}
+        for native, names in self.native.symbol_names.items():
+            for nm in names:
+                if nm.startswith('__ZTV') and '9MetaClass' not in nm:
+                    cls = nm[5:]
+                    ctor = self.native.named_functions.get(f'__ZN{cls}C2EPK11OSMetaClass')
+                    # Skip classes that also define a 0-arg C2Ev constructor (e.g. OSObject),
+                    # whose inlined RELEASE body is indistinguishable from C2(const OSMetaClass*).
+                    if ctor is not None and f'__ZN{cls}C2Ev' not in self.native.named_functions:
+                        vt_to_ctor[native] = ctor
+        candidates = defaultdict(list)
+        for o, fn in self.original.functions.items():
+            if o in self.pairs or fn['calls'] or len(fn['refs']) != 1 or fn['length'] > 14:
+                continue
+            ref_addr = fn['refs'][0][1]
+            # A proven operand may name either the Itanium vtable header or
+            # its address point (+16). Normalize only to an actual named table.
+            entries = [known[address][0] for address in (ref_addr, ref_addr - 16) if address in known]
+            tables = {base for address in entries for base in (address, address - 16) if base in vt_to_ctor}
+            if len(tables) != 1:
+                continue
+            table = next(iter(tables))
+            code = self.original.image.read(o, fn['end'] - o)
+            words = struct.unpack(f'<{len(code) // 4}I', code)
+            has_vptr_pac = any((w & 0xffffffe0) == 0xf2f9b420 for w in words)
+            has_retain1 = (any((w & 0xffffffe0) == 0x52800020 for w in words) and
+                           any((w & 0xffffffe0) == 0xb9000800 for w in words))
+            has_vptr_store = any(
+                pac & 0xfffffc00 == 0xdac10800 and store & 0xffffffe0 == 0xf9000000 and
+                pac & 31 == store & 31 for pac, store in zip(words, words[1:]))
+            if has_vptr_pac and has_retain1 and has_vptr_store:
+                candidates[table].append(o)
+        added = 0
+        for nat_vt, origs in candidates.items():
+            if len(origs) == 1:
+                added += self.bind(origs[0], vt_to_ctor[nat_vt], 'vtable-ctor')
+            else:
+                # Two exported constructor entries may have the same inlined
+                # implementation. Require the entire normalized body and all
+                # address operands to agree before sharing the named native C2.
+                signatures = {(self.original.checked_functions[o]['digest'],
+                               self.original.checked_functions[o]['length'],
+                               tuple(self.original.functions[o]['refs'])) for o in origs}
+                if len(signatures) == 1:
+                    for orig in origs:
+                        added += self.bind(orig, vt_to_ctor[nat_vt], 'vtable-ctor-alias')
+        return added
+
+    @staticmethod
+    def _pac_diversities(side):
+        cache = getattr(side, '_pac_divs_cache', None)
+        if cache is not None:
+            return cache
+        cache = {}
+        for start, fn in side.functions.items():
+            code = side.image.read(start, fn['end'] - start)
+            words = struct.unpack(f'<{len(code) // 4}I', code)
+            cache[start] = tuple(sorted((w >> 5) & 0xffff for w in words if (w & 0xffe00000) == 0xf2e00000))
+        side._pac_divs_cache = cache
+        return cache
+
+    def pair_pac_signatures(self, known):
+        """Match functions uniquely identified by their arm64e PAC diversity immediates."""
+        o_divs = self._pac_diversities(self.original)
+        n_divs = self._pac_diversities(self.native)
+        known_nat_data = {n for n, _ in known.values()}
+        added = 0
+        for mode in ('distinct3', 'data2', 'callees2'):
+            nat_idx, orig_idx = defaultdict(list), defaultdict(list)
+            for n, fn in self.native.functions.items():
+                divs = n_divs[n]
+                if mode == 'distinct3':
+                    if len(set(divs)) >= 3:
+                        nat_idx[divs].append(n)
+                elif mode == 'data2':
+                    drefs = frozenset(a for _, a in fn['refs'] if a in known_nat_data)
+                    if drefs and len(divs) >= 2:
+                        nat_idx[(drefs, divs)].append(n)
+                else:
+                    cs = frozenset(c for c in self.native.callees[n] if c in self.reverse and c != n)
+                    if cs and len(divs) >= 2:
+                        nat_idx[(cs, divs)].append(n)
+            for o, fn in self.original.functions.items():
+                divs = o_divs[o]
+                if mode == 'distinct3':
+                    if len(set(divs)) >= 3:
+                        orig_idx[divs].append(o)
+                elif mode == 'data2':
+                    drefs = frozenset(known[a][0] for _, a in fn['refs'] if a in known)
+                    if drefs and len(divs) >= 2:
+                        orig_idx[(drefs, divs)].append(o)
+                else:
+                    cs = frozenset(self.pairs[c] for c in self.original.callees[o] if c in self.pairs and c != o)
+                    if cs and len(divs) >= 2:
+                        orig_idx[(cs, divs)].append(o)
+            for key, origs in orig_idx.items():
+                nats = nat_idx.get(key, ())
+                if len(origs) == 1 and len(nats) == 1:
+                    o, n = origs[0], nats[0]
+                    if o in self.pairs or n in self.reverse:
+                        continue
+                    o_str = set(self.original.functions[o]['strings'].values())
+                    n_str = set(self.native.functions[n]['strings'].values())
+                    if o_str and n_str and not (o_str & n_str):
+                        continue
+                    added += self.bind(o, n, 'pac-signature')
+        return added
+
+    def pair_unique_data_user(self, known):
+        """Bind a function that is the sole user on each side of a strongly proven data object."""
+        trusted = {'vnodeop-desc', 'ossymbol-global', 'sysctl', 'metaclass-ctor', 'reviewed'}
+        o_users = defaultdict(set)
+        for o, fn in self.original.functions.items():
+            for _, a in fn['refs']:
+                if a in known:
+                    o_users[a].add(o)
+        n_users = defaultdict(set)
+        known_nat = {n for n, how in known.values() if how in trusted}
+        for n, fn in self.native.functions.items():
+            for _, a in fn['refs']:
+                if a in known_nat:
+                    n_users[a].add(n)
+        added = 0
+        for o_data, (n_data, how) in known.items():
+            if how not in trusted:
+                continue
+            ou, nu = o_users.get(o_data, ()), n_users.get(n_data, ())
+            if len(ou) == 1 and len(nu) == 1:
+                o_fn, n_fn = next(iter(ou)), next(iter(nu))
+                if o_fn not in self.pairs and n_fn not in self.reverse:
+                    orig_strings = set(self.original.functions[o_fn]['strings'].values())
+                    nat_strings = set(self.native.functions[n_fn]['strings'].values())
+                    if orig_strings and nat_strings and not (orig_strings & nat_strings):
+                        continue
+                    added += self.bind(o_fn, n_fn, 'unique-data-user')
         return added
 
     def report(self, data):
@@ -999,7 +1580,8 @@ class Matcher:
         return payload
 
 
-def match_images(raw, native_data, entry_name='com.apple.kernel', max_rounds=40, reference_data=None, pure_leaves=True):
+def match_images(raw, native_data, entry_name='com.apple.kernel', max_rounds=40, reference_data=None,
+                 pure_leaves=True, reference_order=True):
     """Build a map bound to the exact two input images."""
     cache = Image(raw)
     if entry_name not in cache.entries:
@@ -1023,7 +1605,8 @@ def match_images(raw, native_data, entry_name='com.apple.kernel', max_rounds=40,
         reference_image = Image(reference_data)
         reference = Side(reference_image, reference_image.fixups(), reference_image.mapped())
         print(f'reference symbol anchors: {matcher.anchor_reference(reference, reference_pairing)}')
-        print(f'reference order anchors: {matcher.anchor_reference_order(reference, reference_pairing)}')
+        if reference_order:
+            print(f'reference order anchors: {matcher.anchor_reference_order(reference, reference_pairing)}')
     print(f'string anchors: {matcher.anchor_strings()}')
     print(f'PAC checked shape anchors: {matcher.anchor_checked_shapes()}')
     data = {}
@@ -1032,23 +1615,33 @@ def match_images(raw, native_data, entry_name='com.apple.kernel', max_rounds=40,
     inside = lambda address: any(b <= address < e for b, e in kernel)
     targets = {fix[0] for site, fix in fixups.items() if inside(fix[0]) and not inside(site)}
     print(f'reviewed data: {matcher.reviewed_data(inputs, data)}')
+    print(f'metaclass anchors: {matcher.anchor_metaclasses(data)}, vnodeop descs: {matcher.anchor_vnodeop_descs(data)}')
+    print(f'typed allocation views: {matcher.anchor_kalloc_types(data)}')
     if reference_data is not None:
-        print(f'reference data names: {matcher.reference_data(reference, reference_pairing, targets, data)}')
+        all_data_targets = set(targets) | {int(k, 16) for k in reference_pairing['data']}
+        print(f'reference data names: {matcher.reference_data(reference, reference_pairing, all_data_targets, data, allow_offsets=reference_order)}')
     for _ in range(max_rounds):
         bound = matcher.anchor_shapes() + matcher.propagate()
+        if reference_data is not None:
+            bound += matcher.anchor_reference_verified(reference, reference_pairing, data)
         split = matcher.pair_data(data)
+        bound += matcher.anchor_ossymbol_globals(data) + matcher.pair_data_slots(targets, data)
         bound += matcher.pair_metaclass_getters(data) + matcher.pair_metaclass_vtables(data) + matcher.pair_vtable_users(data)
         bound += matcher.pair_vtables(data) + matcher.anchor_vtables(data)
+        bound += matcher.pair_vtable_ctors(data) + matcher.pair_unique_data_user(data)
+        bound += matcher.pair_pac_signatures(data)
         bound += matcher.pair_calls() + matcher.pair_data_users(data)
         bound += matcher.pair_reference_shapes(data)
+        bound += matcher.pair_checked_aliases(data)
         if not bound:
             break
     if pure_leaves:
-        print(f'pure leaves: {matcher.pair_pure_leaves(targets)}')
+        print(f'pure leaves: {matcher.pair_pure_leaves(targets)}, empty destructors: {matcher.pair_empty_destructors(targets)}')
     print(f'data slots: {matcher.pair_data_slots(targets, data)}, data by users: {matcher.pair_data_by_users(targets, data)}, '
           f'sysctl: {matcher.pair_sysctl_variables(targets, data)}, fields: {matcher.pair_data_fields(targets, data)}')
     payload = matcher.report(data)
     payload['inputs'] = inputs
+    payload['reference_order'] = reference_order
     if reference_data is not None:
         payload['reference_sha256'] = hashlib.sha256(reference_data).hexdigest()
 
@@ -1073,10 +1666,13 @@ def main():
     parser.add_argument('--out', help='write the pairing as JSON to this path')
     parser.add_argument('--max-rounds', type=int, default=40, help='call graph propagation rounds')
     parser.add_argument('--reference-kernel', type=Path, help='additional symbol-bearing kernel for unique code matches')
+    parser.add_argument('--no-reference-order', action='store_true',
+                        help='disable inference from reference function order and neighboring data offsets')
     args = parser.parse_args()
     payload = match_images(Path(args.kernelcache).read_bytes(), Path(args.native).read_bytes(),
                            args.entry, args.max_rounds,
-                           args.reference_kernel.read_bytes() if args.reference_kernel else None)
+                           args.reference_kernel.read_bytes() if args.reference_kernel else None,
+                           reference_order=not args.no_reference_order)
     if args.out:
         Path(args.out).write_text(json.dumps(payload, indent=1))
         print(f'wrote {args.out}')

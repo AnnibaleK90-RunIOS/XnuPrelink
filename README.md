@@ -65,6 +65,14 @@ with unresolved references. Pairings are inferred from stripped code;
 successful emission and structural checks do not establish ABI or boot
 compatibility.
 
+`--fileset-no-reference-order` (or the standalone matcher's
+`--no-reference-order`) disables inference from comparison-kernel function
+order and neighboring data offsets. Use it when the published source and restored kernel have different
+versions. Maps record this policy; caches and explicit maps must match it.
+Named comparison vtables must retain the complete PAC layout in the native
+kernel. Direct table identities proved by the comparison's class methods can
+then identify the corresponding native slots.
+
 In the UniXNU build driver, `unixnu kernel --skip-prelink` builds and stages
 the native executable as `kernel.macho`. `unixnu prelink --skip-prelink`
 stages an existing build. This path copies the native bytes unchanged and

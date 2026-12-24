@@ -581,6 +581,10 @@ class Emit:
             raise ValueError('Rebuilt entry header overruns its payload')
         self.data[at + 32:at + first] = payload + bytes(first - 32 - len(payload))
         struct.pack_into('<II', self.data, at + 16, len(rebuilt), len(payload))
+        root_sub, = struct.unpack_from('<I', self.data, 8)
+        entry_sub, = struct.unpack_from('<I', self.data, at + 8)
+        if (root_sub & 0x00ffffff) == (entry_sub & 0x00ffffff):
+            struct.pack_into('<I', self.data, at + 8, root_sub)
         flags, = struct.unpack_from('<I', self.data, at + 24)
         struct.pack_into('<I', self.data, at + 24, flags | MH_DYLIB_IN_CACHE)
 

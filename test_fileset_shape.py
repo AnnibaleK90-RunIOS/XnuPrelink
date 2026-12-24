@@ -38,6 +38,15 @@ class CheckedShapeTests(unittest.TestCase):
         self.assertEqual(a[2][0][1],b[2][0][1])
         self.assertEqual(len(shape([*check,0xd65f03c0])[0]),4)
 
+    def test_bti_landing_pads_normalize_and_remap_internal_branches(self):
+        # BTI c at entry and BTI j at branch target normalize to the non-BTI form.
+        plain = [0xb4000040, 0xd503201f, 0xd65f03c0]
+        with_bti = [0xd503245f, 0xb4000040, 0xd503201f, 0xd503249f, 0xd65f03c0]
+        a, b = shape(plain), shape(with_bti)
+        self.assertEqual(a[0], b[0])
+        self.assertEqual(b[1][4], 0)
+        self.assertEqual(b[1][16], 8)
+
 
 if __name__ == '__main__':
     unittest.main()
