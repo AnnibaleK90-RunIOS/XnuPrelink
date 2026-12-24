@@ -3158,6 +3158,13 @@
       "original_sha256": "0f34b3d86b2732805bb8d5bd293d17043bb8bf266def106cf89e335140903608",
       "native_symbol": "_ktriage_register_subsystem_strings",
       "evidence": "24B156 com.apple.kernel 0xb0fd72c (size 0xe0): validates w0 in [10,18] and x1 non-null (returns 0x16 otherwise), then locks the ktriage subsystem lock and writes the subsystem id/uuid pair at 0x7c... array. Matches native _ktriage_register_subsystem_strings at 0xfffffff00784a864. Called by com.apple.filesystems.apfs at 0xfffffff00a9cd804 (x0=7, x1=descriptor)."
+    },
+    {
+      "original": "0xfffffe000ae57c64",
+      "original_size": 336,
+      "original_sha256": "4bfe796e059f37be7f059819b16cee0502c6f4de7744a7b63ba8aa78ee5199a6",
+      "native_symbol": "_register_decmpfs_decompressor",
+      "evidence": "24B156 com.apple.kernel 0xae57c64 (size 336): validates compression_type <= 254 and registration non-null, checks (registration->flags | 2) == 3, locks the decompressors rwlock and fills the decompressor slot. Matches native _register_decmpfs_decompressor at 0xfffffff0076079f4. Called by com.apple.AppleFSCompression.AppleFSCompressionTypeZlib at 0xfffffff008bce33c."
     }
   ],
   "data": [
