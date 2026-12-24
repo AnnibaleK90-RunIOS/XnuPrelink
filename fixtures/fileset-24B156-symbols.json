@@ -3151,6 +3151,13 @@
       "original_sha256": "74dc7686bd7175edbf3f63240a019a9039612d428efb370d20e32dddf0a0c811",
       "native_symbol": "_thread_call_enter",
       "evidence": "24B156 com.apple.kernel 0xac7be1c (12 bytes): mov x1,#0; b 0xfffffe000ac7be28; matches native _thread_call_enter at 0xfffffff007394648 which tail-calls _thread_call_enter1 with x1=0."
+    },
+    {
+      "original": "0xfffffe000b0fd72c",
+      "original_size": 224,
+      "original_sha256": "0f34b3d86b2732805bb8d5bd293d17043bb8bf266def106cf89e335140903608",
+      "native_symbol": "_ktriage_register_subsystem_strings",
+      "evidence": "24B156 com.apple.kernel 0xb0fd72c (size 0xe0): validates w0 in [10,18] and x1 non-null (returns 0x16 otherwise), then locks the ktriage subsystem lock and writes the subsystem id/uuid pair at 0x7c... array. Matches native _ktriage_register_subsystem_strings at 0xfffffff00784a864. Called by com.apple.filesystems.apfs at 0xfffffff00a9cd804 (x0=7, x1=descriptor)."
     }
   ],
   "data": [
