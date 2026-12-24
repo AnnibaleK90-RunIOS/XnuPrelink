@@ -3109,6 +3109,13 @@
       "original_sha256": "90e3f4c4a087bfe8a7b45067ee978096a828e21ddb92d8a30edce0c33cd832c2",
       "native_symbol": "_SecureDTLookupEntry",
       "evidence": "24B156 com.apple.kernel 0xb4a6330 (size 0x298): device-tree path lookup. Splits the path at \"/\" into a 63-byte stack buffer, checks node bounds against the SecureDT globals, iterates children through 0xfffffe000b4a611c (_SecureDTGetPropertyInternal), strcmp()s child names and returns the matching entry. Matches native _SecureDTLookupEntry at 0xfffffff007bb2c08. Called by AMFI at 0xfffffff0092748bc."
+    },
+    {
+      "original": "0xfffffe000b150d74",
+      "original_size": 52,
+      "original_sha256": "7ff96bfa94fa5df01754f93ee12ee01245ed1c9e5625bc2e44369304aa9935e7",
+      "native_symbol": "_proc_get_syscall_filter_mask_size",
+      "evidence": "24B156 com.apple.kernel 0xb150d74 (size 0x34): three-way size selector: w0=0 -> 0, w0=1 -> 128, w0=2 -> global value (ldrsw from 0x7...,#1520), otherwise 558. Matches native _proc_get_syscall_filter_mask_size at 0xfffffff007899b14. Called by com.apple.security.sandbox at 0xfffffff00a92cdb8 with x0=0."
     }
   ],
   "data": [
