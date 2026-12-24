@@ -3123,6 +3123,13 @@
       "original_sha256": "0310fea6a42438d49211a970087fb77f3911f07126e8da76a50aaa25a740919e",
       "native_symbol": "__ZN9IOService19copyMatchingServiceEP12OSDictionary",
       "evidence": "24B156 com.apple.kernel 0xb35ad2c (size 0xdc): copyMatchingService(matching). Locks the IOService notification lock (fast-path casa at +8/+24, unlock at +32), calls 0xfffffe000b34bd9c copyExistingServices(matching, kIOServiceMatchedState=4, kIONotifyOnce=0), then unlocks and returns the service. Matches IOService::copyMatchingService in iokit/Kernel/IOService.cpp:6410 and native __ZN9IOService19copyMatchingServiceEP12OSDictionary at 0xfffffff007ac03f0. Called by com.apple.security.sandbox at 0xfffffff00a92d7a4 with x0=matching dictionary."
+    },
+    {
+      "original": "0xfffffe000b3da184",
+      "original_size": 56,
+      "original_sha256": "cd4b5b7f4c0f3a63750d1ac3f38b041e3e6e07b807fafb230b43e9c13677c163",
+      "native_symbol": "__ZN12IOUserClient23registerFilterCallbacksEPK19io_filter_callbacksm",
+      "evidence": "24B156 com.apple.kernel 0xb3da184 (size 0x44): IOUserClient::registerFilterCallbacks(callbacks,size) exactly as iokit/Kernel/IOUserClient.cpp:6857: size<24 returns kIOReturnBadArgument (0xe00002c2), otherwise OSCompareAndSwapPtr(NULL, callbacks, &gIOUCFilterCallbacks) and returns kIOReturnBusy (0xe00002d5) on failure. Native at 0xfffffff007b40ac4. Called by sandbox at 0xfffffff00a92d864 with its 3-hook io_filter_callbacks struct (x1=0x18)."
     }
   ],
   "data": [
