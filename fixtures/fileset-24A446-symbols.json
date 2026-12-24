@@ -1095,6 +1095,83 @@
       "original_sha256": "461f0cd8c82fda303d244bd2e7d866dfa0a3a0e88e4e29eeaa32547988cb1a92",
       "native_symbol": "_ml_io_read8",
       "evidence": "Loads and returns one byte at x0. Directly precedes ml_io_read16, ml_io_read32 and ml_io_read64, which have the same shape for their widths. Source osfmk/arm64/machine_routines.c ml_io_read8; the native development build adds its timing checks around the same read."
+    },
+    {
+      "original": "0xfffffe000acfc7dc",
+      "original_size": 28,
+      "original_sha256": "51587541746d1694460996a6e7d74690e449aa8379f1d7c46b8f272a0ee02d30",
+      "native_symbol": "_panic_active",
+      "evidence": "Reads the global panic state and returns true exactly for values 3 and 4; identical instruction shape to native _panic_active. Original corecrypto imports this function."
+    },
+    {
+      "original": "0xfffffe000ad43134",
+      "original_size": 112,
+      "original_sha256": "62d425c1fccab767eb13ef76099c6b47a5492d511eb1b0bfe1a847c1becce662",
+      "native_symbol": "_lck_mtx_alloc_init",
+      "evidence": "Calls _kalloc_type_impl_internal with _KT_LCK_MTX and initializes the lock with the type-derived tag; same role and call sequence as native _lck_mtx_alloc_init."
+    },
+    {
+      "original": "0xfffffe000ad43db4",
+      "original_size": 36,
+      "original_sha256": "5502b04d1c521a1afc67b669680b0a1d9d386dd00b81120c93f889c6fa60d807",
+      "native_symbol": "_lck_mtx_try_lock",
+      "evidence": "Loads the current CPU number from TPIDR_EL1 and performs casa on the lock word at +8; same lock attempt as native _lck_mtx_try_lock."
+    },
+    {
+      "original": "0xfffffe000ae9bd20",
+      "original_size": 168,
+      "original_sha256": "fb6d09879e717fcd3e1bb7172a627551c45234750a586c1197a7f3ba74572b9b",
+      "native_symbol": "_read_random",
+      "evidence": "Reads the PRNG function table, calls initgen, then loops in 256-byte chunks calling generate(ctx, cpu, n, buffer); same body as native _read_random."
+    },
+    {
+      "original": "0xfffffe000aecef24",
+      "original_size": 48,
+      "original_sha256": "abb7c19ec8e64fd9442b0ac63d517c44dd947f80781419e9cf943ce14161035b",
+      "native_symbol": "_ml_get_timebase",
+      "evidence": "Reads the Apple timebase register in a generation loop and adds the timebase offset; same role as native _ml_get_timebase (native uses CNTVCT_EL0)."
+    },
+    {
+      "original": "0xfffffe000aecf034",
+      "original_size": 24,
+      "original_sha256": "9c11b138bb41e70a82b56473a1b2c71fc4c9cf3dd87b1233ccc4df8312741cf1",
+      "native_symbol": "_clock_timebase_info",
+      "evidence": "Copies the 64-bit timebase value from the clock global to the caller's pointer; identical to native _clock_timebase_info."
+    },
+    {
+      "original": "0xfffffe000b42b4a0",
+      "original_size": 52,
+      "original_sha256": "a0a8e9d8176fe091eab91a813c8a37b34dbe1df609c14d3f6763dd1397a91d88",
+      "native_symbol": "_register_crypto_functions",
+      "evidence": "One-time registration of the crypto function table: returns -1 when already registered, otherwise stores the argument and sets the ready flag; same as native _register_crypto_functions."
+    },
+    {
+      "original": "0xfffffe000b5ac7d0",
+      "original_size": 168,
+      "original_sha256": "39b88939af73a485c4cbee95f92c93bcf1d2e97e27d3cca6704c52a25b76f9a1",
+      "native_symbol": "_memset",
+      "evidence": "Fills the destination with a broadcast byte; same optimized memset loop as native _memset."
+    },
+    {
+      "original": "0xfffffe000b441a24",
+      "original_size": 76,
+      "original_sha256": "af74cbaa7ac507d0ac260b84cb61dbb41b325c3259f8fb2c4858b953681c7d67",
+      "native_symbol": "_IOMallocData",
+      "evidence": "Calls _kalloc_ext with _KHEAP_DATA_PRIVATE and the requested size, then accounts the allocation; same wrapped IOMallocData allocation as native _IOMallocData."
+    },
+    {
+      "original": "0xfffffe000b5ab7a0",
+      "original_size": 84,
+      "original_sha256": "8345a617274c609fda0d0f914d1c4056d106b5251f3152cb992449bc5004adca",
+      "native_symbol": "_memset_s",
+      "evidence": "Bounds-checked fill returning the standard error codes; instruction-for-instruction match with native _memset_s."
+    },
+    {
+      "original": "0xfffffe000b5a15dc",
+      "original_size": 616,
+      "original_sha256": "d7b3d888799428b3f7e98ed050563a8d0f626b1d02495a40702f7aff934609fe",
+      "native_symbol": "_register_and_init_prng",
+      "evidence": "Stores the PRNG context and copies/authenticates the function table into the global PRNG state, then initializes with entropy; same role and call sequence as native _register_and_init_prng (native 0xfffffff0075200cc). Original corecrypto imports this function."
     }
   ],
   "data": [
