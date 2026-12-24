@@ -3256,6 +3256,13 @@
       "original_sha256": "ec7ec958fa49392b7113b25a592d7075730e630b2db19402699ec13f2ffefbd4",
       "native_symbol": "__ZN18IORegistryIterator11iterateOverEP15IORegistryEntryPK15IORegistryPlanej",
       "evidence": "24B156 com.apple.kernel 0xb334164: IORegistryIterator::iterateOver(IORegistryEntry*, IORegistryPlane const*, unsigned int). Saves entry/plane/options, checks them, and allocates an iterator over the given plane with options. Matches native symbol at 0xfffffff007aa3428. Called by com.apple.iokit.IOStorageFamily at 0xfffffff00a367578 with options=2."
+    },
+    {
+      "original": "0xfffffe000ac5f7e0",
+      "original_size": 12,
+      "original_sha256": "ad0a184fdcca3c6ba189fb32d60a5fdceccc117327c1578fe38be676f037cd68",
+      "native_symbol": "_current_task",
+      "evidence": "24B156 com.apple.kernel 0xac5f7e0: bti c; mrs x0, TPIDR_EL1; b _get_threadtask. Equivalent to current_thread() followed by get_threadtask(current_thread); matches native _current_task at 0xfffffff00737c7c8. Called by com.apple.filesystems.apfs at 0xfffffff00aa19dcc."
     }
   ],
   "data": [
