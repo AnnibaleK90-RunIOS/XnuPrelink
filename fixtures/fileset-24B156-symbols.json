@@ -3228,6 +3228,13 @@
       "original_sha256": "dfb8c7918d29731e36176d558fe3e59e0a0d5588944b17d4e78e70a3547cd45a",
       "native_symbol": "_IOSimpleLockFree",
       "evidence": "24B156 com.apple.kernel 0xb32b648: IOSimpleLockFree with lck_spin_free inlined. Loads the global lock group, clears the lock to the poison pattern, calls lck_grp_deallocate, then kfree_type_impl_internal on the lock. Matches native _IOSimpleLockFree at 0xfffffff007a9b5f8. Called by com.apple.iokit.IOStorageFamily at 0xfffffff00a36d518."
+    },
+    {
+      "original": "0xfffffe000adb8638",
+      "original_size": 16,
+      "original_sha256": "873481dfb338f034ecbabafeedb959db8d9429668c0e6d3b871378eaafa5933a",
+      "native_symbol": "_get_commpage_priv_address",
+      "evidence": "24B156 com.apple.kernel 0xadb8638 (16 bytes): bti c; adrp x8; ldr x0,[x8,#1920]; ret. Returns the global commpage_rw_addr pointer; matches native _get_commpage_priv_address at 0xfffffff007563f70. Called by com.apple.filesystems.apfs at 0xfffffff00aa921f8, which reads the byte at offset 0x13 (CPU capability bit) of the returned commpage."
     }
   ],
   "data": [
