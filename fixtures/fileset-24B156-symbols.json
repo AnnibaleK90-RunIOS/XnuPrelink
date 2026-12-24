@@ -3130,6 +3130,13 @@
       "original_sha256": "cd4b5b7f4c0f3a63750d1ac3f38b041e3e6e07b807fafb230b43e9c13677c163",
       "native_symbol": "__ZN12IOUserClient23registerFilterCallbacksEPK19io_filter_callbacksm",
       "evidence": "24B156 com.apple.kernel 0xb3da184 (size 0x44): IOUserClient::registerFilterCallbacks(callbacks,size) exactly as iokit/Kernel/IOUserClient.cpp:6857: size<24 returns kIOReturnBadArgument (0xe00002c2), otherwise OSCompareAndSwapPtr(NULL, callbacks, &gIOUCFilterCallbacks) and returns kIOReturnBusy (0xe00002d5) on failure. Native at 0xfffffff007b40ac4. Called by sandbox at 0xfffffff00a92d864 with its 3-hook io_filter_callbacks struct (x1=0x18)."
+    },
+    {
+      "original": "0xfffffe000ac267c0",
+      "original_size": 152,
+      "original_sha256": "d01032ab7ed7f385ddecdb98103a8451b097e3d050f1d198ac87d690007678a0",
+      "native_symbol": "_lck_rw_lock_shared",
+      "evidence": "24B156 com.apple.kernel 0xac267c0 (size 0x98): read-lock acquire. Checks lck_rw flags bit 6 and the preemption level at TPIDR_EL1+448 (inlined get_preemption_level), panics with the lck_rw preemption diagnostic otherwise, then atomically takes the shared lock; matches native _lck_rw_lock_shared (alias _IORWLockRead) at 0xfffffff00733f188. Called by com.apple.security.sandbox at 0xfffffff00a940ac0 with x0=lock."
     }
   ],
   "data": [
