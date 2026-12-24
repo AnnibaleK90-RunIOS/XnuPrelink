@@ -3193,6 +3193,13 @@
       "original_sha256": "6e180d9c3be26869619dd3c32658f6b5ac18cd02cc51885a18c6cfda49fcb9d8",
       "native_symbol": "_decmpfs_init",
       "evidence": "24B156 com.apple.kernel 0xae59c20 (size 0x120): decmpfs_init. Creates the vfs context, takes the decompressors rwlock, publishes the decmpfs resource via IOServicePublishResource, registers ktriage subsystem 8 and sets the initialized flag. Matches native _decmpfs_init at 0xfffffff00760a214. Called by APFS at 0xfffffff00a9b5a20."
+    },
+    {
+      "original": "0xfffffe000b32b5b0",
+      "original_size": 16,
+      "original_sha256": "7928b6656f52656b1c20a3fba58cf3c7df039a98117015e1c72b65edf283edcf",
+      "native_symbol": "_IOSimpleLockAlloc",
+      "evidence": "24B156 com.apple.kernel 0xb32b5b0 (16 bytes): bti c; adrp x8; ldr x0,[x8,#3504]; b lck_spin_alloc_init. Loads the global IOKit lock group and tail-calls _lck_spin_alloc_init; matches native _IOSimpleLockAlloc at 0xfffffff007a9b5c0. Called by IOStorageFamily at 0xfffffff00a357ec0."
     }
   ],
   "data": [
