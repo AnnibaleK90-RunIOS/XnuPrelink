@@ -3004,6 +3004,13 @@
       "original_sha256": "d180c5a209eb7b5a963d2ab0ed135516eb545c3427359ad13b81dd1072ab20fc",
       "native_symbol": "_cdevsw_add_with_bdev",
       "evidence": "24B156 com.apple.kernel 0xb2ba6a0 (size 0x168): calls 0xb2ba3e0 (_cdevsw_add) with (cdev, cdevsw), checks the third argument bdev <= 23 against the 112-byte cdevsw block-device mapping array, copies the default cdevsw and updates the bdev slot. Matches native _cdevsw_add_with_bdev at 0xfffffff007a21c38 which calls cdevsw_add and chrtoblk_set. Called by com.apple.iokit.IOStorageFamily at 0xfffffff00a36a938 (x0=1, x1=descriptor, x2=bdev)."
+    },
+    {
+      "original": "0xfffffe000b2bc134",
+      "original_size": 112,
+      "original_sha256": "f209ff9fd6a456ce2f97c2798482d669e5911c9c35cc7e594d89c37e6bde2cc2",
+      "native_symbol": "__ZN11OSMetaClassC2EPKcPKS_jPP4zoneS1_19zone_create_flags_t",
+      "evidence": "24B156 com.apple.kernel 0xb2bc134 (size 0x70): 7-argument OSMetaClass constructor (this, name, super, classSize, zone slot pointer, flags). Calls the 4-argument base constructor at 0xb2bc160, then with the boot-time OSMetaClass zone flag allocates the class through 0x... and stores the zone pointer to [x4]. Matches native 7-arg OSMetaClass::OSMetaClass(char const*, OSMetaClass const*, unsigned int, zone**, zone*, zone_create_flags_t) at 0xfffffff007a233f8 (the 4-arg ctor at 0xfffffff007a23030 is the called helper). Called by AMFI at 0xfffffff0092803c8."
     }
   ],
   "data": [
