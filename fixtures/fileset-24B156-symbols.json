@@ -3137,6 +3137,20 @@
       "original_sha256": "d01032ab7ed7f385ddecdb98103a8451b097e3d050f1d198ac87d690007678a0",
       "native_symbol": "_lck_rw_lock_shared",
       "evidence": "24B156 com.apple.kernel 0xac267c0 (size 0x98): read-lock acquire. Checks lck_rw flags bit 6 and the preemption level at TPIDR_EL1+448 (inlined get_preemption_level), panics with the lck_rw preemption diagnostic otherwise, then atomically takes the shared lock; matches native _lck_rw_lock_shared (alias _IORWLockRead) at 0xfffffff00733f188. Called by com.apple.security.sandbox at 0xfffffff00a940ac0 with x0=lock."
+    },
+    {
+      "original": "0xfffffe000ac7be28",
+      "original_size": 440,
+      "original_sha256": "7b9c11246c877d02f35579751dc7770fc893e3136f2342ee2b8df1651bc603f0",
+      "native_symbol": "_thread_call_enter1",
+      "evidence": "24B156 com.apple.kernel 0xac7be28: thread_call_enter1 body; loads thread_call flags at +88 and +66, unlinks/reprograms the pending thread call and returns whether it was already pending. Matches native _thread_call_enter1 at 0xfffffff007394650. Called by AMFI at 0xfffffff00927e310."
+    },
+    {
+      "original": "0xfffffe000ac7be1c",
+      "original_size": 12,
+      "original_sha256": "74dc7686bd7175edbf3f63240a019a9039612d428efb370d20e32dddf0a0c811",
+      "native_symbol": "_thread_call_enter",
+      "evidence": "24B156 com.apple.kernel 0xac7be1c (12 bytes): mov x1,#0; b 0xfffffe000ac7be28; matches native _thread_call_enter at 0xfffffff007394648 which tail-calls _thread_call_enter1 with x1=0."
     }
   ],
   "data": [
