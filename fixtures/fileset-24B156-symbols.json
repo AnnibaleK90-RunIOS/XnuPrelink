@@ -3379,6 +3379,12 @@
       "native_symbol": "_kOSBooleanTrue",
       "addend": 0,
       "evidence": "24B156: __DATA_CONST,__const pointer slot fixed up to 0xfffffe000b8aa378 (__ZL14gOSBooleanTrue). com.apple.filesystems.apfs loads this slot as the \"CaseSensitive\" property value in its probe path (0xfffffff00a9b956c/0xfffffff00a9b9590, GOT 0xfffffff00844f480); paired with the already-mapped _kOSBooleanFalse slot 0x7f07380."
+    },
+    {
+      "original": "0xfffffe0007f05d50",
+      "native_symbol": "_kernel_task",
+      "addend": 0,
+      "evidence": "24B156: kernel_task (task_t) variable. APFS apfs_vfsop_mount checks current_task() against this variable (ldr GOT 0x844f490 -> 0xfffffe0007f05d50; ldr x8,[x8]; cmp current_task, x8) and refuses root mount when unequal. Mapping required so the APFS GOT slot is relocated to native _kernel_task."
     }
   ],
   "sites": [
