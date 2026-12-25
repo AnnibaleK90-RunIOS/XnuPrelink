@@ -87,11 +87,32 @@
       "evidence": "24B156: immediately precedes _mig_user_allocate; bounded copy with zero-fill."
     },
     {
+      "original": "0xfffffe000ac1f7c4",
+      "original_size": 160,
+      "original_sha256": "ba023a4608daa9fe5dfa0f9fafeae724a641c69b247440861fcafebc7d8389ee",
+      "native_symbol": "_kalloc_type_impl",
+      "evidence": "24B156 com.apple.kernel 0xac1f7c4 (size 0xa0): type-descriptor allocation path; reads the zone from [x0], and-0x7 flags, 0x0000d000|0x40 flags (4096 + 13<<16) and TPIDR_EL1 per-CPU kalloc state at [TPIDR+432] before calling _kalloc_type_impl_internal / _kalloc_ext. Matches native _kalloc_type_impl at 0xfffffff0073358e8 (same 0xd000/0x40 flags and same descriptor layout). Called by com.apple.security.AppleImage4 at 0xfffffff009011310 via GOT slot 0xfffffff0080eb260 (original 0xfffffe00080eb260 -> 0xfffffe000ac1f7c4)."
+    },
+    {
       "original": "0xfffffe000ac204e0",
       "original_size": 88,
       "original_sha256": "d12b160c4c490c559dd4eeb43a80c4802612f724130aac8b24f20dd2b4d383d6",
       "native_symbol": "_kern_os_zfree",
       "evidence": "24B156: between _krealloc_shared_data and _kern_os_typed_free; zfree_ext/kern_os_zfree body calling bzero wrapped in msr tco #1/#0."
+    },
+    {
+      "original": "0xfffffe000ac24578",
+      "original_size": 112,
+      "original_sha256": "3391dfee0e94ae2f1fccdbbf5a89f721ff79b6c7e288bbcb87826d1f9773019e",
+      "native_symbol": "_lck_mtx_alloc_init",
+      "evidence": "24B156 com.apple.kernel 0xac24578: matches native _lck_mtx_alloc_init (0xfffffff00733cbf4). It calls kalloc_type_impl_internal with the lock type descriptor (original 0x7f0b940), initializes the returned lock with w8=0x22000000|low24(group+4), zeroes the owner field, takes a reference on lck_grp at group+0x10 and returns the lock; the native function uses the same descriptor at 0x729b000+2992, same 0x22000000 bfxil pattern and lck_grp_reference call."
+    },
+    {
+      "original": "0xfffffe000ac245e8",
+      "original_size": 88,
+      "original_sha256": "11f0858d1a893dc033f1fc404c9862ddc07396e677917056531233e2c11f1389",
+      "native_symbol": "_lck_mtx_init",
+      "evidence": "24B156 com.apple.kernel 0xfffffe000ac245e8: lck_mtx_init: initializes the mtx at x0 with 0x22000000|low24(group+4), zeroes owner, atomically references lck_grp at group+16 and the group refcount; matches native _lck_mtx_init at 0xfffffff00733cc78."
     },
     {
       "original": "0xfffffe000ac2475c",
@@ -113,6 +134,20 @@
       "original_sha256": "d90879d361bde7d380e72799c23511af1dca8a353bacd1f219d2505d12fa5b2a",
       "native_symbol": "_IOLockUnlock",
       "evidence": "24B156: fast-path mutex unlock (aliased with _lck_mtx_unlock in native): reads cthread_self from [TPIDR_EL1+#0x4f8], attempts casl zero on [x0+#8], branches to slowpath 0xfffffe000ac2536c on contention."
+    },
+    {
+      "original": "0xfffffe000ac25d10",
+      "original_size": 140,
+      "original_sha256": "5dbc3feaec5fb8f4d73c346887f081c5b846826630f36381911e324b1f2ac067",
+      "native_symbol": "_lck_rw_init",
+      "evidence": "24B156 com.apple.kernel 0xfffffe000ac25d10: lck_rw_init: reads lock-group flags at +0x10000/+0x20000 to select reader/writer state bits, then stores the initial rwlock word; matches native _lck_rw_init at 0xfffffff00733ea9c."
+    },
+    {
+      "original": "0xfffffe000ac267c0",
+      "original_size": 152,
+      "original_sha256": "d01032ab7ed7f385ddecdb98103a8451b097e3d050f1d198ac87d690007678a0",
+      "native_symbol": "_lck_rw_lock_shared",
+      "evidence": "24B156 com.apple.kernel 0xac267c0 (size 0x98): read-lock acquire. Checks lck_rw flags bit 6 and the preemption level at TPIDR_EL1+448 (inlined get_preemption_level), panics with the lck_rw preemption diagnostic otherwise, then atomically takes the shared lock; matches native _lck_rw_lock_shared (alias _IORWLockRead) at 0xfffffff00733f188. Called by com.apple.security.sandbox at 0xfffffff00a940ac0 with x0=lock."
     },
     {
       "original": "0xfffffe000ac26a80",
@@ -297,6 +332,13 @@
       "evidence": "24B156: 3 matching callees against ref _sysdiagnose_notify_user."
     },
     {
+      "original": "0xfffffe000ac5f7e0",
+      "original_size": 12,
+      "original_sha256": "ad0a184fdcca3c6ba189fb32d60a5fdceccc117327c1578fe38be676f037cd68",
+      "native_symbol": "_current_task",
+      "evidence": "24B156 com.apple.kernel 0xac5f7e0: bti c; mrs x0, TPIDR_EL1; b _get_threadtask. Equivalent to current_thread() followed by get_threadtask(current_thread); matches native _current_task at 0xfffffff00737c7c8. Called by com.apple.filesystems.apfs at 0xfffffff00aa19dcc."
+    },
+    {
       "original": "0xfffffe000ac61d00",
       "original_size": 12,
       "original_sha256": "3432f29aac3e853b6e0d7137fc4847657d9090733766ec83091d1194104842e8",
@@ -358,6 +400,20 @@
       "original_sha256": "f692e783b130d7ed6ae5edd6404889a567c07e830fd555c7e34fd9f3f25a4b64",
       "native_symbol": "_thread_call_allocate_with_options",
       "evidence": "24B156: references _thread_call_zone and literal panic string 'initializing thread call with NULL func @%s:%d', calls _kalloc_type_impl_internal."
+    },
+    {
+      "original": "0xfffffe000ac7be1c",
+      "original_size": 12,
+      "original_sha256": "74dc7686bd7175edbf3f63240a019a9039612d428efb370d20e32dddf0a0c811",
+      "native_symbol": "_thread_call_enter",
+      "evidence": "24B156 com.apple.kernel 0xac7be1c (12 bytes): mov x1,#0; b 0xfffffe000ac7be28; matches native _thread_call_enter at 0xfffffff007394648 which tail-calls _thread_call_enter1 with x1=0."
+    },
+    {
+      "original": "0xfffffe000ac7be28",
+      "original_size": 440,
+      "original_sha256": "7b9c11246c877d02f35579751dc7770fc893e3136f2342ee2b8df1651bc603f0",
+      "native_symbol": "_thread_call_enter1",
+      "evidence": "24B156 com.apple.kernel 0xac7be28: thread_call_enter1 body; loads thread_call flags at +88 and +66, unlinks/reprograms the pending thread call and returns whether it was already pending. Matches native _thread_call_enter1 at 0xfffffff007394650. Called by AMFI at 0xfffffff00927e310."
     },
     {
       "original": "0xfffffe000ac7c0f4",
@@ -556,6 +612,13 @@
       "evidence": "24B156: bti c; adrp+ldr x0; ret; immediately follows _cpu_number; exact match to ref _ml_get_wake_timebase."
     },
     {
+      "original": "0xfffffe000ada45f8",
+      "original_size": 84,
+      "original_sha256": "228671a29ce3fca20273d1ee481efcc41ea667db47eee1cfec153a6e29b0a0b7",
+      "native_symbol": "_lck_spin_init",
+      "evidence": "24B156 com.apple.kernel 0xada45f8: lck_spin_init. Marks the lock as type 17, clears it, and increments the lock group reference count when a group is supplied; matches native _lck_spin_init at 0xfffffff00754c944. Called by com.apple.filesystems.apfs at 0xfffffff00aa6ffe0."
+    },
+    {
       "original": "0xfffffe000ada47b4",
       "original_size": 60,
       "original_sha256": "8cfcd21c35c89d05fef0a2d239fc2187781f234c05c9b76f283a0c03142ccc60",
@@ -673,6 +736,13 @@
       "original_sha256": "abb7c19ec8e64fd9442b0ac63d517c44dd947f80781419e9cf943ce14161035b",
       "native_symbol": "_mach_absolute_time",
       "evidence": "24B156: seqlock loop reading cpu_data->rtcPop/timebase offset at [TPIDR_EL1+#0x1b8]->[+0x58] plus S3_4_C15_C10_6 counter and returning sum."
+    },
+    {
+      "original": "0xfffffe000adb8638",
+      "original_size": 16,
+      "original_sha256": "873481dfb338f034ecbabafeedb959db8d9429668c0e6d3b871378eaafa5933a",
+      "native_symbol": "__get_commpage_priv_address",
+      "evidence": "24B156 com.apple.kernel 0xadb8638 (16 bytes): bti c; adrp x8; ldr x0,[x8,#1920]; ret. Returns the global commpage_rw_addr pointer; matches native __get_commpage_priv_address at 0xfffffff007563f70. Called by com.apple.filesystems.apfs at 0xfffffff00aa921f8, which reads the byte at offset 0x13 (CPU capability bit) of the returned commpage."
     },
     {
       "original": "0xfffffe000add7c84",
@@ -850,11 +920,25 @@
       "evidence": "24B156: cmp w1,#2 / cmp w1,#1 reading mount io_max offsets #2312/#2304; exact instruction match to ref _cluster_max_io_size."
     },
     {
+      "original": "0xfffffe000adf5de8",
+      "original_size": 372,
+      "original_sha256": "e74bfacea1cc13954c6b10842987fee9e8fba43367b502101d17b7f875e51710",
+      "native_symbol": "_cluster_update_range",
+      "evidence": "24B156 com.apple.kernel 0xfffffe000adf5de8: cluster_update_range: 0x174-byte function with the same sub sp,#144 / x28..x19 / x24,x0 prologue as native _cluster_update_range at 0xfffffff0075ad3fc; referenced from the VFS/APFS cluster path."
+    },
+    {
       "original": "0xfffffe000ae04e64",
       "original_size": 116,
       "original_sha256": "2e793159adb1678203de15545bdbc03378ff212363a3db2d825e51ce64106004",
       "native_symbol": "_vnode_hold",
       "evidence": "24B156: 1 matching callee + 2 matching strings against ref _vnode_hold."
+    },
+    {
+      "original": "0xfffffe000ae089e4",
+      "original_size": 12,
+      "original_sha256": "29a3d38acb8a600e9719f081fad28d27a3bb22e4b4d88cbbf6894ca8e48a25eb",
+      "native_symbol": "_vnode_lookup",
+      "evidence": "24B156 com.apple.kernel 0xfffffe000ae089e4: vnode_lookup: 12-byte wrapper mov x4,#0; b vnode_lookupat; byte-identical to native _vnode_lookup at 0xfffffff0075bdb18."
     },
     {
       "original": "0xfffffe000ae08bc8",
@@ -976,6 +1060,13 @@
       "evidence": "24B156: 8/8 normalized op match (sim=1.00) to ref _vfs_context_is64bit."
     },
     {
+      "original": "0xfffffe000ae38dc4",
+      "original_size": 8,
+      "original_sha256": "190fd515a91d3272b7dcdb4f1c4289e205f9e29b8d3575b2ad25be5b666fa2cd",
+      "native_symbol": "_current_thread_ro",
+      "evidence": "24B156: bti c; b 0xfffffe000ac9c61c. The branch target is the current-thread wrapper of get_thread_ro: mrs x0, tpidr_el1; ldr x1,[x0,#1056]; same t_tro zone/owner validation as get_thread_ro at 0xac9c588 (maps to native _get_thread_ro). APFS reaches this thunk through its local PLT GOT slot at 0xfffffe000844ef60."
+    },
+    {
       "original": "0xfffffe000ae390bc",
       "original_size": 164,
       "original_sha256": "825224c224b48a2842d18b0b0efd163ce9065389c2361ac779648e59e64144b8",
@@ -1037,6 +1128,13 @@
       "original_sha256": "1666b4cf1f8bb1e71e77c5937872b9f8760add5249d4b78d6f3468ff47fe7f9f",
       "native_symbol": "_vfs_context_allow_entitled_reserve_access",
       "evidence": "24B156: exact match to ref (cbz x0; ldr x8,[x0]; ands ~1; adds x8,x0,#1504)."
+    },
+    {
+      "original": "0xfffffe000ae3aa00",
+      "original_size": 80,
+      "original_sha256": "bad1450da6ddb8651fc306aa9246857941f424d60e516ab693572a625007b38c",
+      "native_symbol": "_vfs_context_ignores_content_protection",
+      "evidence": "24B156 com.apple.kernel 0xfffffe000ae3aa00: vfs_context_ignores_content_protection: cbz x0; ldr x8,[x0]; ands x0,x8,#-2; falls to get_bsdthreadtask_info/current_proc; matches native _vfs_context_ignores_content_protection at 0xfffffff0075ed1b0."
     },
     {
       "original": "0xfffffe000ae3aa50",
@@ -1284,11 +1382,32 @@
       "evidence": "24B156: 168B exact size match; 1 matching callee + 2 matching strings against ref _decmpfs_hides_xattr."
     },
     {
+      "original": "0xfffffe000ae57c64",
+      "original_size": 336,
+      "original_sha256": "4bfe796e059f37be7f059819b16cee0502c6f4de7744a7b63ba8aa78ee5199a6",
+      "native_symbol": "_register_decmpfs_decompressor",
+      "evidence": "24B156 com.apple.kernel 0xae57c64 (size 336): validates compression_type <= 254 and registration non-null, checks (registration->flags | 2) == 3, locks the decompressors rwlock and fills the decompressor slot. Matches native _register_decmpfs_decompressor at 0xfffffff0076079f4. Called by com.apple.AppleFSCompression.AppleFSCompressionTypeZlib at 0xfffffff008bce33c."
+    },
+    {
+      "original": "0xfffffe000ae59c20",
+      "original_size": 288,
+      "original_sha256": "6e180d9c3be26869619dd3c32658f6b5ac18cd02cc51885a18c6cfda49fcb9d8",
+      "native_symbol": "_decmpfs_init",
+      "evidence": "24B156 com.apple.kernel 0xae59c20 (size 0x120): decmpfs_init. Creates the vfs context, takes the decompressors rwlock, publishes the decmpfs resource via IOServicePublishResource, registers ktriage subsystem 8 and sets the initialized flag. Matches native _decmpfs_init at 0xfffffff00760a214. Called by APFS at 0xfffffff00a9b5a20."
+    },
+    {
       "original": "0xfffffe000b0fd0b8",
       "original_size": 420,
       "original_sha256": "da6c588d5c423a409da30b830fd8ca70ab14533b9c7943e384f07cf2d030c8b3",
       "native_symbol": "_ktriage_record",
       "evidence": "24B156: 2 matching callees against ref _ktriage_record."
+    },
+    {
+      "original": "0xfffffe000b0fd72c",
+      "original_size": 224,
+      "original_sha256": "0f34b3d86b2732805bb8d5bd293d17043bb8bf266def106cf89e335140903608",
+      "native_symbol": "_ktriage_register_subsystem_strings",
+      "evidence": "24B156 com.apple.kernel 0xb0fd72c (size 0xe0): validates w0 in [10,18] and x1 non-null (returns 0x16 otherwise), then locks the ktriage subsystem lock and writes the subsystem id/uuid pair at 0x7c... array. Matches native _ktriage_register_subsystem_strings at 0xfffffff00784a864. Called by com.apple.filesystems.apfs at 0xfffffff00a9cd804 (x0=7, x1=descriptor)."
     },
     {
       "original": "0xfffffe000b0fd80c",
@@ -1676,6 +1795,13 @@
       "evidence": "24B156: immediately precedes _proc_sessionid; bti c; ldr w0, [x0, #36]; ret."
     },
     {
+      "original": "0xfffffe000b150d74",
+      "original_size": 52,
+      "original_sha256": "7ff96bfa94fa5df01754f93ee12ee01245ed1c9e5625bc2e44369304aa9935e7",
+      "native_symbol": "_proc_get_syscall_filter_mask_size",
+      "evidence": "24B156 com.apple.kernel 0xb150d74 (size 0x34): three-way size selector: w0=0 -> 0, w0=1 -> 128, w0=2 -> global value (ldrsw from 0x7...,#1520), otherwise 558. Matches native _proc_get_syscall_filter_mask_size at 0xfffffff007899b14. Called by com.apple.security.sandbox at 0xfffffff00a92cdb8 with x0=0."
+    },
+    {
       "original": "0xfffffe000b150da8",
       "original_size": 236,
       "original_sha256": "8a961027b16845dbe6e7677aa29d2340f62790fe44466911e29291f67229e500",
@@ -2026,6 +2152,20 @@
       "evidence": "24B156: between _current_proc and _bdevsw_add; checks major <= 23 with stride 0x38 (sizeof bdevsw) and memcmp against nobdev."
     },
     {
+      "original": "0xfffffe000b2ba048",
+      "original_size": 404,
+      "original_sha256": "d4398cca0835abe7d7d589cac3b1b040efb920ca1c819e7606ea80cf29e3b595",
+      "native_symbol": "_bdevsw_add",
+      "evidence": "24B156 com.apple.kernel 0xb2ba048 (size 0x194): block-device switch registration. Checks w20 in range 0..23, looks up the 56-byte bdevsw slot array at 0x7c... (offset 448), compares/copies the 56-byte descriptor from x1, and on release calls 0xb2b9f64 (_bdevsw_isfree). Called by com.apple.iokit.IOStorageFamily at 0xfffffff00a36a920 (x0=1, x1=descriptor)."
+    },
+    {
+      "original": "0xfffffe000b2ba6a0",
+      "original_size": 360,
+      "original_sha256": "d180c5a209eb7b5a963d2ab0ed135516eb545c3427359ad13b81dd1072ab20fc",
+      "native_symbol": "_cdevsw_add_with_bdev",
+      "evidence": "24B156 com.apple.kernel 0xb2ba6a0 (size 0x168): calls 0xb2ba3e0 (_cdevsw_add) with (cdev, cdevsw), checks the third argument bdev <= 23 against the 112-byte cdevsw block-device mapping array, copies the default cdevsw and updates the bdev slot. Matches native _cdevsw_add_with_bdev at 0xfffffff007a21c38 which calls cdevsw_add and chrtoblk_set. Called by com.apple.iokit.IOStorageFamily at 0xfffffff00a36a938 (x0=1, x1=descriptor, x2=bdev)."
+    },
+    {
       "original": "0xfffffe000b2bae10",
       "original_size": 24,
       "original_sha256": "d5588781738ec110b0ddb5b935a1db1d2404ac812aa55ccf0a5e429606c79c0b",
@@ -2061,6 +2201,13 @@
       "evidence": "24B156: returns 0 if x1==0, else authenticates member pointer with diversity 0xa83d (autia) and re-signs with diversity 0x4a27 (pacia)."
     },
     {
+      "original": "0xfffffe000b2bc134",
+      "original_size": 112,
+      "original_sha256": "f209ff9fd6a456ce2f97c2798482d669e5911c9c35cc7e594d89c37e6bde2cc2",
+      "native_symbol": "__ZN11OSMetaClassC2EPKcPKS_jPP4zoneS1_19zone_create_flags_t",
+      "evidence": "24B156 com.apple.kernel 0xb2bc134 (size 0x70): 7-argument OSMetaClass constructor (this, name, super, classSize, zone slot pointer, flags). Calls the 4-argument base constructor at 0xb2bc160, then with the boot-time OSMetaClass zone flag allocates the class through 0x... and stores the zone pointer to [x4]. Matches native 7-arg OSMetaClass::OSMetaClass(char const*, OSMetaClass const*, unsigned int, zone**, zone*, zone_create_flags_t) at 0xfffffff007a233f8 (the 4-arg ctor at 0xfffffff007a23030 is the called helper). Called by AMFI at 0xfffffff0092803c8."
+    },
+    {
       "original": "0xfffffe000b2bc1a4",
       "original_size": 536,
       "original_sha256": "547ab8afa88fe48f3f7c898832f071b01e6a428c185ef14637f0ef21d545c16a",
@@ -2075,11 +2222,32 @@
       "evidence": "24B156: loads className OSSymbol* at [x0+#0x18], returns NULL if zero, else authenticates vptr (diversity 0xcda1) and tail-calls OSSymbol::getCStringNoCopy at vtable+0xa8 (diversity 0x2987)."
     },
     {
+      "original": "0xfffffe000b2bcb34",
+      "original_size": 32,
+      "original_sha256": "e70e74087d15950f6d653a8c12e0f94d6e1f52df3029a5c79731e3d28426d67d",
+      "native_symbol": "__ZNK11OSMetaClass19instanceConstructedEv",
+      "evidence": "24B156 com.apple.kernel 0xfffffe000b2bcb34: OSMetaClass::instanceConstructed: increments the instance count at +36 with LDADD and walks the superclass link at +16; matches native __ZNK11OSMetaClass19instanceConstructedEv at 0xfffffff007a23d90."
+    },
+    {
       "original": "0xfffffe000b2bdd0c",
       "original_size": 12,
       "original_sha256": "eacee867bca8bd548e83141056717c7521637cf58fc5b0f7a6a52051439ece7b",
       "native_symbol": "__ZNK11OSMetaClass13getSuperClassEv",
       "evidence": "24B156: bti c; ldr x0, [x0, #16]; ret; exact offset match to ref OSMetaClass::getSuperClass."
+    },
+    {
+      "original": "0xfffffe000b2becc0",
+      "original_size": 100,
+      "original_sha256": "695e703831147bafcc76304e06c7af9c5b7250ffd7824cb55c2a87250a54b558",
+      "native_symbol": "_OSObject_typed_operator_new",
+      "evidence": "24B156 com.apple.kernel 0xfffffe000b2becc0: OSObject typed operator new: checks type descriptor kt_size at +44 (low 24 bits) against the requested size, selects the default or typed heap and calls kalloc_type_impl; matches native _OSObject_typed_operator_new at 0xfffffff007a25ba0."
+    },
+    {
+      "original": "0xfffffe000b2bed24",
+      "original_size": 100,
+      "original_sha256": "4d18e24d0e112c0f55b7f5bc42366f0e68f987212186d1c6bf381952a3c74460",
+      "native_symbol": "_OSObject_typed_operator_delete",
+      "evidence": "24B156 com.apple.kernel 0xfffffe000b2bed24: OSObject typed operator delete: validates the object size against type descriptor +44 and frees through kfree_type_impl; matches native _OSObject_typed_operator_delete at 0xfffffff007a25c54."
     },
     {
       "original": "0xfffffe000b2bede0",
@@ -2229,6 +2397,13 @@
       "evidence": "24B156: 140B exact size match + 2 matching PAC diversities against ref _uuid_generate."
     },
     {
+      "original": "0xfffffe000b3062f8",
+      "original_size": 1416,
+      "original_sha256": "e85627d64f13e133ceb99fad1463409706c90c61ac782d2cc06a1a9daf718407",
+      "native_symbol": "_os_log_create",
+      "evidence": "24B156 com.apple.kernel 0xb3062f8 (size 0x588): os_log_create(subsystem, category) called by AMFI at 0xfffffff009275438 with two string arguments. Builds the log object and initializes the format/osal state; sits immediately before __os_log_internal at 0xb306880, matching native _os_log_create at 0xfffffff007a6c3b0."
+    },
+    {
       "original": "0xfffffe000b30a1a4",
       "original_size": 200,
       "original_sha256": "a520dea0123b43444eaa88c7d8004c309e58d952633126f1b9c46567d0877ce0",
@@ -2299,6 +2474,41 @@
       "evidence": "24B156: 1 callee + 1 data ref + 3 PAC diversities against ref."
     },
     {
+      "original": "0xfffffe000b32a1ac",
+      "original_size": 28,
+      "original_sha256": "1c42ee9665d0e0cdf1508483201a9e93ef7dc6e6abdd0006260753368f665c6d",
+      "native_symbol": "_IOMallocTypeImpl",
+      "evidence": "24B156 com.apple.kernel 0xb32a1ac (size 0x1c): inlined kalloc_type_from_vm check (ldr w8,[x0,#40]; tst #0x10), selects flags 4 or 0x8004 (Z_WAITOK|Z_ZERO / Z_NOFAIL) and tail-branches to 0xfffffe000ac1f7c4 (_kalloc_type_impl). Matches IOMallocTypeImpl in iokit/Kernel/IOLib.cpp:1153 and native _IOMallocTypeImpl at 0xfffffff007a97b7c. Called by IOStorageFamily at 0xfffffff00a36a8cc via GOT slot 0xfffffff008391ec0 -> original 0xfffffe000b32a1ac."
+    },
+    {
+      "original": "0xfffffe000b32a3a8",
+      "original_size": 8,
+      "original_sha256": "3eb2a0cce38b570f2a296f0f64aefdf64159ae6e19d331e0c58355bcd9f1deb3",
+      "native_symbol": "_IOFreeTypeImpl",
+      "evidence": "24B156 com.apple.kernel 0xb32a3a8: bti c; b 0xfffffe000ac1fcd8 (IOFreeTypeImpl). APFS calls it at 0xfffffff00aa95094 with x0 = kalloc type view (APFS __DATA_CONST 0xfffffff00844b458) and x1 = object pointer, matching IOFreeTypeImpl(kalloc_type_view_t, void*). Native _IOFreeTypeImpl is at 0xfffffff007a9a34c."
+    },
+    {
+      "original": "0xfffffe000b32a694",
+      "original_size": 76,
+      "original_sha256": "fb184ca24bcbf0818b269bd7a7b60ee940dacf473ab4b6982d8064ad700dccb6",
+      "native_symbol": "_IOMalloc",
+      "evidence": "24B156 com.apple.kernel 0xb32a694: IOMalloc(size=x0): loads the IOMalloc type descriptor at 0x7f08d08 (adrp +0xd08) and calls kalloc_ext(desc, size, 0x31000, 0), then bumps the IOMalloc accounting counter at 0x7f091c0 (+1472) by the size. Matches native _IOMalloc at 0xfffffff007a96cd0 which passes the same descriptor (native +1248) and flags 0x1000 into IOMalloc_internal; the adjacent variants at 0xb32a6e0 etc. are IOMallocZero/shareable."
+    },
+    {
+      "original": "0xfffffe000b32a6e0",
+      "original_size": 76,
+      "original_sha256": "d9146f030bae6c55f3e074fa39cf7f91b309625c8a14e6b414d77abe83cf86d1",
+      "native_symbol": "_IOMallocZero",
+      "evidence": "24B156 com.apple.kernel 0xb32a6e0 (size 0x4c): zeroing typed allocation. Calls the kalloc_ext path with Z_WAITOK|Z_ZERO (0x4100 plus the IOMalloc tag bits 0x3000000), then bumps the allocation counter at 0x7c... (977?). Matches native _IOMallocZero at 0xfffffff007a9521c (wrapper to IOMalloc_internal with flags 0x1004). Called by com.apple.iokit.IOSurface at 0xfffffff00a390f30."
+    },
+    {
+      "original": "0xfffffe000b32a7c4",
+      "original_size": 80,
+      "original_sha256": "8a22f65ed22fbacf2b36314e2ee6441d37bf62b8ed0e3dc743341cc050794d45",
+      "native_symbol": "_IOFree",
+      "evidence": "24B156 com.apple.kernel 0xb32a7c4: IOFree(ptr=x0, size=x1): returns when ptr is null, otherwise calls kfree_ext(desc, ptr, size) with the IOMalloc type descriptor at 0x7f08d08 and subtracts size from the IOMalloc accounting counter at 0x7f091c0. Matches native _IOFree at 0xfffffff007a96ce4 which passes the same descriptor (native +1248) to IOFree_internal; the next function at 0xb32a814 is the shareable variant."
+    },
+    {
       "original": "0xfffffe000b32a87c",
       "original_size": 12,
       "original_sha256": "5bf196e1f2974705dd2573ad2c04c569ae34bd1ef89ec4bbf6c8677fb07cad46",
@@ -2327,6 +2537,20 @@
       "evidence": "24B156 IOFindNameForValue: directly between IOLogv and IOFindValueForName; walks IONamedValue table or formats '0x%x (UNDEFINED)' into noValue buffer via snprintf."
     },
     {
+      "original": "0xfffffe000b32b134",
+      "original_size": 16,
+      "original_sha256": "e225a3b1188c3b1869eb75c4ccd0aa47cbd5bb77689e849ffef68a6266055c11",
+      "native_symbol": "_IOLockAlloc",
+      "evidence": "24B156 com.apple.kernel 0xb32b134: 16-byte wrapper that loads the IOLockGroup pointer at 0x7f0... and tail-branches to 0xfffffe000ac24578 (_lck_mtx_alloc_init); matches native _IOLockAlloc at 0xfffffff007a98b70 which loads the same group and branches to lck_mtx_alloc_init. First hit from IOCryptoAcceleratorFamily at 0xfffffff009ff7a64."
+    },
+    {
+      "original": "0xfffffe000b32b144",
+      "original_size": 60,
+      "original_sha256": "976ff92f997fa5bd34910b8fad12c11155003d7f8c062009f41569c082f4cfe0",
+      "native_symbol": "_IOLockFree",
+      "evidence": "24B156 com.apple.kernel 0xfffffe000b32b144: IOLockFree: calls _lck_mtx_destroy(lock, IOLockGroup) then _kfree_type_impl_internal(type, lock); matches native _IOLockFree at 0xfffffff007a98ba8 (which calls lck_mtx_free)."
+    },
+    {
       "original": "0xfffffe000b32b1b0",
       "original_size": 20,
       "original_sha256": "747824033e0b112273f175aef6bda1228f304bff1c89dbae8838d31e4ec70642",
@@ -2346,6 +2570,34 @@
       "original_sha256": "0e8f8604e79863c7ddb21dca2c8ed2a235a6818119e2203ac9d8a86097ef6042",
       "native_symbol": "_IORecursiveLockUnlock",
       "evidence": "24B156: between _IORecursiveLockLock and _IORecursiveLockHaveLock; decrements recursion count at [x0+#32], clears thread owner at [x0+#24], unlocks mutex at [x0+#8]."
+    },
+    {
+      "original": "0xfffffe000b32b4fc",
+      "original_size": 20,
+      "original_sha256": "3e8886cc1bb8b1df5dd73c08a3facf319004cc0fa4d2fa2d3c368ea546e3bb80",
+      "native_symbol": "_IORWLockAlloc",
+      "evidence": "24B156 com.apple.kernel 0xb32b4fc (size 0x14): loads IOLockGroup at 0x7f0... and tail-branches to 0xfffffe000ac25c64 (_lck_rw_alloc_init) with x1=0; identical to native _IORWLockAlloc at 0xfffffff007a99050. Called by AMFI at 0xfffffff009280c10."
+    },
+    {
+      "original": "0xfffffe000b32b5b0",
+      "original_size": 16,
+      "original_sha256": "7928b6656f52656b1c20a3fba58cf3c7df039a98117015e1c72b65edf283edcf",
+      "native_symbol": "_IOSimpleLockAlloc",
+      "evidence": "24B156 com.apple.kernel 0xb32b5b0 (16 bytes): bti c; adrp x8; ldr x0,[x8,#3504]; b lck_spin_alloc_init. Loads the global IOKit lock group and tail-calls _lck_spin_alloc_init; matches native _IOSimpleLockAlloc at 0xfffffff007a9b5c0. Called by IOStorageFamily at 0xfffffff00a357ec0."
+    },
+    {
+      "original": "0xfffffe000b32b648",
+      "original_size": 80,
+      "original_sha256": "dfb8c7918d29731e36176d558fe3e59e0a0d5588944b17d4e78e70a3547cd45a",
+      "native_symbol": "_IOSimpleLockFree",
+      "evidence": "24B156 com.apple.kernel 0xb32b648: IOSimpleLockFree with lck_spin_free inlined. Loads the global lock group, clears the lock to the poison pattern, calls lck_grp_deallocate, then kfree_type_impl_internal on the lock. Matches native _IOSimpleLockFree at 0xfffffff007a9b5f8. Called by com.apple.iokit.IOStorageFamily at 0xfffffff00a36d518."
+    },
+    {
+      "original": "0xfffffe000b334164",
+      "original_size": 344,
+      "original_sha256": "ec7ec958fa49392b7113b25a592d7075730e630b2db19402699ec13f2ffefbd4",
+      "native_symbol": "__ZN18IORegistryIterator11iterateOverEP15IORegistryEntryPK15IORegistryPlanej",
+      "evidence": "24B156 com.apple.kernel 0xb334164: IORegistryIterator::iterateOver(IORegistryEntry*, IORegistryPlane const*, unsigned int). Saves entry/plane/options, checks them, and allocates an iterator over the given plane with options. Matches native symbol at 0xfffffff007aa3428. Called by com.apple.iokit.IOStorageFamily at 0xfffffff00a367578 with options=2."
     },
     {
       "original": "0xfffffe000b3367b4",
@@ -2416,6 +2668,27 @@
       "original_sha256": "93b720e32ef03a152b664a07b8668e10a51713a886a0d07c59520fe43dd8ea50",
       "native_symbol": "__ZN9IOService18getResourceServiceEv",
       "evidence": "24B156: bti c; adrp+ldr gIOServiceResource; ret; exact match to ref IOService::getResourceService."
+    },
+    {
+      "original": "0xfffffe000b35ad2c",
+      "original_size": 220,
+      "original_sha256": "0310fea6a42438d49211a970087fb77f3911f07126e8da76a50aaa25a740919e",
+      "native_symbol": "__ZN9IOService19copyMatchingServiceEP12OSDictionary",
+      "evidence": "24B156 com.apple.kernel 0xb35ad2c (size 0xdc): copyMatchingService(matching). Locks the IOService notification lock (fast-path casa at +8/+24, unlock at +32), calls 0xfffffe000b34bd9c copyExistingServices(matching, kIOServiceMatchedState=4, kIONotifyOnce=0), then unlocks and returns the service. Matches IOService::copyMatchingService in iokit/Kernel/IOService.cpp:6410 and native __ZN9IOService19copyMatchingServiceEP12OSDictionary at 0xfffffff007ac03f0. Called by com.apple.security.sandbox at 0xfffffff00a92d7a4 with x0=matching dictionary."
+    },
+    {
+      "original": "0xfffffe000b35ae08",
+      "original_size": 220,
+      "original_sha256": "87e3cc9c24b1eb5eb5cbb97fd5b4eccd79ecf018a5aa262359b5b911a4146e26",
+      "native_symbol": "__ZN9IOService19copyMatchingServiceEP12OSDictionary",
+      "evidence": "24B156 com.apple.kernel 0xb35ae08: IOService::copyMatchingService(OSDictionary*). Acquires the notification lock (owner-thread recursive lock), calls copyExistingServices(matching, kIOServiceMatchedState=4, kIONotifyOnce=1), unlocks and returns the retained service. Matches native copyMatchingService at 0xfffffff007ac6574. The neighboring 0xb35ad2c is getMatchingServices (no kIONotifyOnce). Called by com.apple.filesystems.apfs at 0xfffffff00a9bedc4."
+    },
+    {
+      "original": "0xfffffe000b35b93c",
+      "original_size": 260,
+      "original_sha256": "649d4f0f6d131296bc80a5454810464c98f649126bf414c7e721ce844231f5bc",
+      "native_symbol": "__ZN9IOService12nameMatchingEPKcP12OSDictionary",
+      "evidence": "24B156 com.apple.kernel 0xb35b93c (size 0x104): IOService::nameMatching(const char*, OSDictionary*). Converts the C string to an OSSymbol, creates a 2-capacity dictionary if matching is NULL, sets the name-match property key to the symbol, releases the symbol and returns the dictionary. Matches native nameMatching(const char*, OSDictionary*) at 0xfffffff007abfbd4; called by AMFI at 0xfffffff009274ea0 (x0 string, x1 NULL)."
     },
     {
       "original": "0xfffffe000b37567c",
@@ -2677,6 +2950,13 @@
       "evidence": "24B156 IOMemoryDescriptor::getDescriptorID: directly precedes setVMTags; calls setDescriptorID (0xb39e7d8) and returns _kernelReserved->descriptorID (+24)."
     },
     {
+      "original": "0xfffffe000b3a4b14",
+      "original_size": 60,
+      "original_sha256": "734e517306ca234b291d5bc7cad7575676a7e23c2636378d5860e7aa09710589",
+      "native_symbol": "__ZN25IOGeneralMemoryDescriptor12setOwnershipEP4taskij",
+      "evidence": "24B156 com.apple.kernel 0xb3a4b14 (size 0x3c): IOGeneralMemoryDescriptor::setOwnership(task*, int, int). Rejects kIOMemoryRemote (flags bit 2 at +34) with 0xe00002d9, checks iokit_iomd_setownership_enabled, then tail-calls the IOMemoryDescriptor base implementation with the descriptor and arguments. Native at 0xfffffff007b06358. Called by com.apple.iokit.IOSurface at 0xfffffff00a395670."
+    },
+    {
       "original": "0xfffffe000b3a5620",
       "original_size": 56,
       "original_sha256": "23bcb7a402a0bd77385da410e16b0c00f7ce46c32018873d604c481a9efeec24",
@@ -2789,6 +3069,13 @@
       "evidence": "24B156: 1 matching callee + 1 matching PAC diversity against ref."
     },
     {
+      "original": "0xfffffe000b3da184",
+      "original_size": 56,
+      "original_sha256": "cd4b5b7f4c0f3a63750d1ac3f38b041e3e6e07b807fafb230b43e9c13677c163",
+      "native_symbol": "__ZN12IOUserClient23registerFilterCallbacksEPK19io_filter_callbacksm",
+      "evidence": "24B156 com.apple.kernel 0xb3da184 (size 0x44): IOUserClient::registerFilterCallbacks(callbacks,size) exactly as iokit/Kernel/IOUserClient.cpp:6857: size<24 returns kIOReturnBadArgument (0xe00002c2), otherwise OSCompareAndSwapPtr(NULL, callbacks, &gIOUCFilterCallbacks) and returns kIOReturnBusy (0xe00002d5) on failure. Native at 0xfffffff007b40ac4. Called by sandbox at 0xfffffff00a92d864 with its 3-hook io_filter_callbacks struct (x1=0x18)."
+    },
+    {
       "original": "0xfffffe000b3dcfac",
       "original_size": 44,
       "original_sha256": "3c615a4a16ace41c49ed7280da5dfb2c9b3bca201e4df5a469ffb720a04f6b31",
@@ -2822,6 +3109,13 @@
       "original_sha256": "1780a1078ca3ab8f430700295a2bf1e63f127990b932f8170460de4db4de53a6",
       "native_symbol": "__ZN10IOReporter19configureAllReportsEP5OSSetP19IOReportChannelListjPvS4_",
       "evidence": "24B156: validates reporters/channelList/result/destination, accepts GetDimensions action 1, iterates the input OSSet via its named OSCollectionIterator metaclass, checks each IOReporter metaclass, locks each reporter and calls handleConfigureReport at vptr+0xa0 (diversity 0xc214) with channelList/action/result/destination. Source: iokit/Kernel/IOReporter.cpp:50; full native method and channel-list/action argument ordering reviewed. Native also implements enable/disable actions, so this identity alone is not a runtime qualification of those paths."
+    },
+    {
+      "original": "0xfffffe000b3e1848",
+      "original_size": 304,
+      "original_sha256": "9345ab072fdbceadca265b7ba823504ded06b41afeae917155484f43ddc9d234",
+      "native_symbol": "__ZN10IOReporter12updateReportEP19IOReportChannelListjPvS2_",
+      "evidence": "24B156 com.apple.kernel 0xfffffe000b3e1848: IOReporter::updateReport(IOReportChannelList*, unsigned, void*, void*): 0x130-byte function with the same stp x26,x25,[sp,#-80]! prologue and argument moves x19=x4,x20=x3,x21=x2 as native at 0xfffffff007b5e3a8."
     },
     {
       "original": "0xfffffe000b3e2d00",
@@ -2880,11 +3174,46 @@
       "evidence": "24B156: immediately precedes _IOTaskHasEntitlement; loads current thread task via _get_threadtask and checks boolean entitlement."
     },
     {
+      "original": "0xfffffe000b40e534",
+      "original_size": 248,
+      "original_sha256": "f8cdbdd7bc4851da56681e33a6feb6d8272b8dde329fb138243d941a416b1eb0",
+      "native_symbol": "__ZN19IOPerfControlClient15copyWorkContextEv",
+      "evidence": "24B156 com.apple.kernel 0xb40e534 (size 0xf8): IOPerfControlClient::copyWorkContext(). Allocates a new IOPerfControlWorkContext, stores its vtable, calls virtual init at vtable+104, releases it and returns NULL on failure, otherwise returns the context. Matches native copyWorkContext at 0xfffffff007b886ac. Called by com.apple.iokit.IOStorageFamily at 0xfffffff00a358f50."
+    },
+    {
+      "original": "0xfffffe000b40e62c",
+      "original_size": 224,
+      "original_sha256": "7f9f107b4ac2d61de6b303ab3ff95bb32e026f550d7944c69fa419d237ee9408",
+      "native_symbol": "__ZN19IOPerfControlClient29workSubmitAndBeginWithContextEP9IOServiceP8OSObjectPNS_14WorkSubmitArgsEPNS_13WorkBeginArgsE",
+      "evidence": "24B156 com.apple.kernel 0xb40e62c (size 0xb8): IOPerfControlClient::workSubmitAndBeginWithContext(IOService*, OSObject*, WorkSubmitArgs*, WorkBeginArgs*). Calls copyWorkContext first, then submits work and begins it via the returned context. Matches native function at 0xfffffff007b88780. Called by com.apple.iokit.IOStorageFamily at 0xfffffff00a35eb10."
+    },
+    {
+      "original": "0xfffffe000b40ea40",
+      "original_size": 456,
+      "original_sha256": "f3832af18ca284fdd52f25be067b184d4c11a29003769f3e4e4735dee354d53a",
+      "native_symbol": "__ZN19IOPerfControlClient18workEndWithContextEP9IOServiceP8OSObjectPNS_11WorkEndArgsEb",
+      "evidence": "24B156 com.apple.kernel 0xb40ea40: IOPerfControlClient::workEndWithContext(IOService*, OSObject*, WorkEndArgs*, bool). Inline-casts the context to IOPerfControlWorkContext, reads its thread group, invokes the WorkEnd callback on the controller interface with the context args, and updates accounting. Matches native workEndWithContext at 0xfffffff007b88b60. Called by com.apple.iokit.IOStorageFamily at 0xfffffff00a359228."
+    },
+    {
       "original": "0xfffffe000b40ec08",
       "original_size": 44,
       "original_sha256": "fd30e036dd074f740cea15e17420986a67233201820d587870fb78a5f0e3970d",
       "native_symbol": "__ZN19IOPerfControlClient18querySubmitterRoleEP9IOServiceP4taskPj",
       "evidence": "24B156: 10/10 normalized op match (sim=1.00) to ref IOPerfControlClient::querySubmitterRole."
+    },
+    {
+      "original": "0xfffffe000b44311c",
+      "original_size": 36,
+      "original_sha256": "516cd0bde5f8b124d8a45dec05e852c84ec4fc52f0b0e7127dc2a5e439ab0a7d",
+      "native_symbol": "_PE_parse_boot_argn",
+      "evidence": "24B156 com.apple.kernel 0xb44311c: loads PE_boot_args() from the global at 0x7f08408 (+108), shifts x0..x2 to x1..x3 and w4=0, then tail-branches to 0xb443140. 0xb443140 is the same boot-arg name=value scanner as native _PE_parse_boot_argn_internal (513-bit name charset mask, cmn w3,#1, 0x22000000-style constants). Native PE_parse_boot_argn is at 0xfffffff007bb34fc."
+    },
+    {
+      "original": "0xfffffe000b443818",
+      "original_size": 36,
+      "original_sha256": "2d34f5eedcee1f09fd940577674534a1edf17cbe837f4b961627b8504966232c",
+      "native_symbol": "_PE_parse_boot_arg_str",
+      "evidence": "24B156 com.apple.kernel 0xfffffe000b443818: PE_parse_boot_arg_str: same PE_boot_args()+108 wrapper as PE_parse_boot_argn but passes w4=1 and tail-calls 0xfffffe000b4430d8 (PE_parse_boot_argn_internal); matches native _PE_parse_boot_arg_str at 0xfffffff007bb3954."
     },
     {
       "original": "0xfffffe000b443b64",
@@ -2943,333 +3272,11 @@
       "evidence": "24B156 (__TEXT_EXEC,__hib_text): broadcasts low byte of x1 via mul by 0x0101010101010101 and fills x2 bytes at x0 using 64-byte stnp loop."
     },
     {
-      "original": "0xfffffe000b44311c",
-      "original_size": 36,
-      "original_sha256": "516cd0bde5f8b124d8a45dec05e852c84ec4fc52f0b0e7127dc2a5e439ab0a7d",
-      "native_symbol": "_PE_parse_boot_argn",
-      "evidence": "24B156 com.apple.kernel 0xb44311c: loads PE_boot_args() from the global at 0x7f08408 (+108), shifts x0..x2 to x1..x3 and w4=0, then tail-branches to 0xb443140. 0xb443140 is the same boot-arg name=value scanner as native _PE_parse_boot_argn_internal (513-bit name charset mask, cmn w3,#1, 0x22000000-style constants). Native PE_parse_boot_argn is at 0xfffffff007bb34fc."
-    },
-    {
-      "original": "0xfffffe000b32a694",
-      "original_size": 76,
-      "original_sha256": "fb184ca24bcbf0818b269bd7a7b60ee940dacf473ab4b6982d8064ad700dccb6",
-      "native_symbol": "_IOMalloc",
-      "evidence": "24B156 com.apple.kernel 0xb32a694: IOMalloc(size=x0): loads the IOMalloc type descriptor at 0x7f08d08 (adrp +0xd08) and calls kalloc_ext(desc, size, 0x31000, 0), then bumps the IOMalloc accounting counter at 0x7f091c0 (+1472) by the size. Matches native _IOMalloc at 0xfffffff007a96cd0 which passes the same descriptor (native +1248) and flags 0x1000 into IOMalloc_internal; the adjacent variants at 0xb32a6e0 etc. are IOMallocZero/shareable."
-    },
-    {
-      "original": "0xfffffe000b32a7c4",
-      "original_size": 80,
-      "original_sha256": "8a22f65ed22fbacf2b36314e2ee6441d37bf62b8ed0e3dc743341cc050794d45",
-      "native_symbol": "_IOFree",
-      "evidence": "24B156 com.apple.kernel 0xb32a7c4: IOFree(ptr=x0, size=x1): returns when ptr is null, otherwise calls kfree_ext(desc, ptr, size) with the IOMalloc type descriptor at 0x7f08d08 and subtracts size from the IOMalloc accounting counter at 0x7f091c0. Matches native _IOFree at 0xfffffff007a96ce4 which passes the same descriptor (native +1248) to IOFree_internal; the next function at 0xb32a814 is the shareable variant."
-    },
-    {
-      "original": "0xfffffe000ac24578",
-      "original_size": 112,
-      "original_sha256": "3391dfee0e94ae2f1fccdbbf5a89f721ff79b6c7e288bbcb87826d1f9773019e",
-      "native_symbol": "_lck_mtx_alloc_init",
-      "evidence": "24B156 com.apple.kernel 0xac24578: matches native _lck_mtx_alloc_init (0xfffffff00733cbf4). It calls kalloc_type_impl_internal with the lock type descriptor (original 0x7f0b940), initializes the returned lock with w8=0x22000000|low24(group+4), zeroes the owner field, takes a reference on lck_grp at group+0x10 and returns the lock; the native function uses the same descriptor at 0x729b000+2992, same 0x22000000 bfxil pattern and lck_grp_reference call."
-    },
-    {
-      "original": "0xfffffe000b32b134",
-      "original_size": 16,
-      "original_sha256": "e225a3b1188c3b1869eb75c4ccd0aa47cbd5bb77689e849ffef68a6266055c11",
-      "native_symbol": "_IOLockAlloc",
-      "evidence": "24B156 com.apple.kernel 0xb32b134: 16-byte wrapper that loads the IOLockGroup pointer at 0x7f0... and tail-branches to 0xfffffe000ac24578 (_lck_mtx_alloc_init); matches native _IOLockAlloc at 0xfffffff007a98b70 which loads the same group and branches to lck_mtx_alloc_init. First hit from IOCryptoAcceleratorFamily at 0xfffffff009ff7a64."
-    },
-    {
-      "original": "0xfffffe000ac1f7c4",
-      "original_size": 160,
-      "original_sha256": "ba023a4608daa9fe5dfa0f9fafeae724a641c69b247440861fcafebc7d8389ee",
-      "native_symbol": "_kalloc_type_impl",
-      "evidence": "24B156 com.apple.kernel 0xac1f7c4 (size 0xa0): type-descriptor allocation path; reads the zone from [x0], and-0x7 flags, 0x0000d000|0x40 flags (4096 + 13<<16) and TPIDR_EL1 per-CPU kalloc state at [TPIDR+432] before calling _kalloc_type_impl_internal / _kalloc_ext. Matches native _kalloc_type_impl at 0xfffffff0073358e8 (same 0xd000/0x40 flags and same descriptor layout). Called by com.apple.security.AppleImage4 at 0xfffffff009011310 via GOT slot 0xfffffff0080eb260 (original 0xfffffe00080eb260 -> 0xfffffe000ac1f7c4)."
-    },
-    {
-      "original": "0xfffffe000b32a1ac",
-      "original_size": 28,
-      "original_sha256": "1c42ee9665d0e0cdf1508483201a9e93ef7dc6e6abdd0006260753368f665c6d",
-      "native_symbol": "_IOMallocTypeImpl",
-      "evidence": "24B156 com.apple.kernel 0xb32a1ac (size 0x1c): inlined kalloc_type_from_vm check (ldr w8,[x0,#40]; tst #0x10), selects flags 4 or 0x8004 (Z_WAITOK|Z_ZERO / Z_NOFAIL) and tail-branches to 0xfffffe000ac1f7c4 (_kalloc_type_impl). Matches IOMallocTypeImpl in iokit/Kernel/IOLib.cpp:1153 and native _IOMallocTypeImpl at 0xfffffff007a97b7c. Called by IOStorageFamily at 0xfffffff00a36a8cc via GOT slot 0xfffffff008391ec0 -> original 0xfffffe000b32a1ac."
-    },
-    {
-      "original": "0xfffffe000b2ba048",
-      "original_size": 404,
-      "original_sha256": "d4398cca0835abe7d7d589cac3b1b040efb920ca1c819e7606ea80cf29e3b595",
-      "native_symbol": "_bdevsw_add",
-      "evidence": "24B156 com.apple.kernel 0xb2ba048 (size 0x194): block-device switch registration. Checks w20 in range 0..23, looks up the 56-byte bdevsw slot array at 0x7c... (offset 448), compares/copies the 56-byte descriptor from x1, and on release calls 0xb2b9f64 (_bdevsw_isfree). Called by com.apple.iokit.IOStorageFamily at 0xfffffff00a36a920 (x0=1, x1=descriptor)."
-    },
-    {
-      "original": "0xfffffe000b2ba6a0",
-      "original_size": 360,
-      "original_sha256": "d180c5a209eb7b5a963d2ab0ed135516eb545c3427359ad13b81dd1072ab20fc",
-      "native_symbol": "_cdevsw_add_with_bdev",
-      "evidence": "24B156 com.apple.kernel 0xb2ba6a0 (size 0x168): calls 0xb2ba3e0 (_cdevsw_add) with (cdev, cdevsw), checks the third argument bdev <= 23 against the 112-byte cdevsw block-device mapping array, copies the default cdevsw and updates the bdev slot. Matches native _cdevsw_add_with_bdev at 0xfffffff007a21c38 which calls cdevsw_add and chrtoblk_set. Called by com.apple.iokit.IOStorageFamily at 0xfffffff00a36a938 (x0=1, x1=descriptor, x2=bdev)."
-    },
-    {
-      "original": "0xfffffe000b2bc134",
-      "original_size": 112,
-      "original_sha256": "f209ff9fd6a456ce2f97c2798482d669e5911c9c35cc7e594d89c37e6bde2cc2",
-      "native_symbol": "__ZN11OSMetaClassC2EPKcPKS_jPP4zoneS1_19zone_create_flags_t",
-      "evidence": "24B156 com.apple.kernel 0xb2bc134 (size 0x70): 7-argument OSMetaClass constructor (this, name, super, classSize, zone slot pointer, flags). Calls the 4-argument base constructor at 0xb2bc160, then with the boot-time OSMetaClass zone flag allocates the class through 0x... and stores the zone pointer to [x4]. Matches native 7-arg OSMetaClass::OSMetaClass(char const*, OSMetaClass const*, unsigned int, zone**, zone*, zone_create_flags_t) at 0xfffffff007a233f8 (the 4-arg ctor at 0xfffffff007a23030 is the called helper). Called by AMFI at 0xfffffff0092803c8."
-    },
-    {
-      "original": "0xfffffe000ac245e8",
-      "original_size": 88,
-      "original_sha256": "11f0858d1a893dc033f1fc404c9862ddc07396e677917056531233e2c11f1389",
-      "native_symbol": "_lck_mtx_init",
-      "evidence": "24B156 com.apple.kernel 0xfffffe000ac245e8: lck_mtx_init: initializes the mtx at x0 with 0x22000000|low24(group+4), zeroes owner, atomically references lck_grp at group+16 and the group refcount; matches native _lck_mtx_init at 0xfffffff00733cc78."
-    },
-    {
-      "original": "0xfffffe000ac25d10",
-      "original_size": 140,
-      "original_sha256": "5dbc3feaec5fb8f4d73c346887f081c5b846826630f36381911e324b1f2ac067",
-      "native_symbol": "_lck_rw_init",
-      "evidence": "24B156 com.apple.kernel 0xfffffe000ac25d10: lck_rw_init: reads lock-group flags at +0x10000/+0x20000 to select reader/writer state bits, then stores the initial rwlock word; matches native _lck_rw_init at 0xfffffff00733ea9c."
-    },
-    {
-      "original": "0xfffffe000adf5de8",
-      "original_size": 372,
-      "original_sha256": "e74bfacea1cc13954c6b10842987fee9e8fba43367b502101d17b7f875e51710",
-      "native_symbol": "_cluster_update_range",
-      "evidence": "24B156 com.apple.kernel 0xfffffe000adf5de8: cluster_update_range: 0x174-byte function with the same sub sp,#144 / x28..x19 / x24,x0 prologue as native _cluster_update_range at 0xfffffff0075ad3fc; referenced from the VFS/APFS cluster path."
-    },
-    {
-      "original": "0xfffffe000ae089e4",
-      "original_size": 12,
-      "original_sha256": "29a3d38acb8a600e9719f081fad28d27a3bb22e4b4d88cbbf6894ca8e48a25eb",
-      "native_symbol": "_vnode_lookup",
-      "evidence": "24B156 com.apple.kernel 0xfffffe000ae089e4: vnode_lookup: 12-byte wrapper mov x4,#0; b vnode_lookupat; byte-identical to native _vnode_lookup at 0xfffffff0075bdb18."
-    },
-    {
-      "original": "0xfffffe000ae3aa00",
-      "original_size": 80,
-      "original_sha256": "bad1450da6ddb8651fc306aa9246857941f424d60e516ab693572a625007b38c",
-      "native_symbol": "_vfs_context_ignores_content_protection",
-      "evidence": "24B156 com.apple.kernel 0xfffffe000ae3aa00: vfs_context_ignores_content_protection: cbz x0; ldr x8,[x0]; ands x0,x8,#-2; falls to get_bsdthreadtask_info/current_proc; matches native _vfs_context_ignores_content_protection at 0xfffffff0075ed1b0."
-    },
-    {
-      "original": "0xfffffe000b2bcb34",
-      "original_size": 32,
-      "original_sha256": "e70e74087d15950f6d653a8c12e0f94d6e1f52df3029a5c79731e3d28426d67d",
-      "native_symbol": "__ZNK11OSMetaClass19instanceConstructedEv",
-      "evidence": "24B156 com.apple.kernel 0xfffffe000b2bcb34: OSMetaClass::instanceConstructed: increments the instance count at +36 with LDADD and walks the superclass link at +16; matches native __ZNK11OSMetaClass19instanceConstructedEv at 0xfffffff007a23d90."
-    },
-    {
-      "original": "0xfffffe000b2becc0",
-      "original_size": 100,
-      "original_sha256": "695e703831147bafcc76304e06c7af9c5b7250ffd7824cb55c2a87250a54b558",
-      "native_symbol": "_OSObject_typed_operator_new",
-      "evidence": "24B156 com.apple.kernel 0xfffffe000b2becc0: OSObject typed operator new: checks type descriptor kt_size at +44 (low 24 bits) against the requested size, selects the default or typed heap and calls kalloc_type_impl; matches native _OSObject_typed_operator_new at 0xfffffff007a25ba0."
-    },
-    {
-      "original": "0xfffffe000b2bed24",
-      "original_size": 100,
-      "original_sha256": "4d18e24d0e112c0f55b7f5bc42366f0e68f987212186d1c6bf381952a3c74460",
-      "native_symbol": "_OSObject_typed_operator_delete",
-      "evidence": "24B156 com.apple.kernel 0xfffffe000b2bed24: OSObject typed operator delete: validates the object size against type descriptor +44 and frees through kfree_type_impl; matches native _OSObject_typed_operator_delete at 0xfffffff007a25c54."
-    },
-    {
-      "original": "0xfffffe000b32b144",
-      "original_size": 60,
-      "original_sha256": "976ff92f997fa5bd34910b8fad12c11155003d7f8c062009f41569c082f4cfe0",
-      "native_symbol": "_IOLockFree",
-      "evidence": "24B156 com.apple.kernel 0xfffffe000b32b144: IOLockFree: calls _lck_mtx_destroy(lock, IOLockGroup) then _kfree_type_impl_internal(type, lock); matches native _IOLockFree at 0xfffffff007a98ba8 (which calls lck_mtx_free)."
-    },
-    {
-      "original": "0xfffffe000b443818",
-      "original_size": 36,
-      "original_sha256": "2d34f5eedcee1f09fd940577674534a1edf17cbe837f4b961627b8504966232c",
-      "native_symbol": "_PE_parse_boot_arg_str",
-      "evidence": "24B156 com.apple.kernel 0xfffffe000b443818: PE_parse_boot_arg_str: same PE_boot_args()+108 wrapper as PE_parse_boot_argn but passes w4=1 and tail-calls 0xfffffe000b4430d8 (PE_parse_boot_argn_internal); matches native _PE_parse_boot_arg_str at 0xfffffff007bb3954."
-    },
-    {
-      "original": "0xfffffe000b3e1848",
-      "original_size": 304,
-      "original_sha256": "9345ab072fdbceadca265b7ba823504ded06b41afeae917155484f43ddc9d234",
-      "native_symbol": "__ZN10IOReporter12updateReportEP19IOReportChannelListjPvS2_",
-      "evidence": "24B156 com.apple.kernel 0xfffffe000b3e1848: IOReporter::updateReport(IOReportChannelList*, unsigned, void*, void*): 0x130-byte function with the same stp x26,x25,[sp,#-80]! prologue and argument moves x19=x4,x20=x3,x21=x2 as native at 0xfffffff007b5e3a8."
-    },
-    {
-      "original": "0xfffffe000b3062f8",
-      "original_size": 1416,
-      "original_sha256": "e85627d64f13e133ceb99fad1463409706c90c61ac782d2cc06a1a9daf718407",
-      "native_symbol": "_os_log_create",
-      "evidence": "24B156 com.apple.kernel 0xb3062f8 (size 0x588): os_log_create(subsystem, category) called by AMFI at 0xfffffff009275438 with two string arguments. Builds the log object and initializes the format/osal state; sits immediately before __os_log_internal at 0xb306880, matching native _os_log_create at 0xfffffff007a6c3b0."
-    },
-    {
-      "original": "0xfffffe000b32b4fc",
-      "original_size": 20,
-      "original_sha256": "3e8886cc1bb8b1df5dd73c08a3facf319004cc0fa4d2fa2d3c368ea546e3bb80",
-      "native_symbol": "_IORWLockAlloc",
-      "evidence": "24B156 com.apple.kernel 0xb32b4fc (size 0x14): loads IOLockGroup at 0x7f0... and tail-branches to 0xfffffe000ac25c64 (_lck_rw_alloc_init) with x1=0; identical to native _IORWLockAlloc at 0xfffffff007a99050. Called by AMFI at 0xfffffff009280c10."
-    },
-    {
       "original": "0xfffffe000b4a6330",
       "original_size": 664,
       "original_sha256": "90e3f4c4a087bfe8a7b45067ee978096a828e21ddb92d8a30edce0c33cd832c2",
       "native_symbol": "_SecureDTLookupEntry",
       "evidence": "24B156 com.apple.kernel 0xb4a6330 (size 0x298): device-tree path lookup. Splits the path at \"/\" into a 63-byte stack buffer, checks node bounds against the SecureDT globals, iterates children through 0xfffffe000b4a611c (_SecureDTGetPropertyInternal), strcmp()s child names and returns the matching entry. Matches native _SecureDTLookupEntry at 0xfffffff007bb2c08. Called by AMFI at 0xfffffff0092748bc."
-    },
-    {
-      "original": "0xfffffe000b150d74",
-      "original_size": 52,
-      "original_sha256": "7ff96bfa94fa5df01754f93ee12ee01245ed1c9e5625bc2e44369304aa9935e7",
-      "native_symbol": "_proc_get_syscall_filter_mask_size",
-      "evidence": "24B156 com.apple.kernel 0xb150d74 (size 0x34): three-way size selector: w0=0 -> 0, w0=1 -> 128, w0=2 -> global value (ldrsw from 0x7...,#1520), otherwise 558. Matches native _proc_get_syscall_filter_mask_size at 0xfffffff007899b14. Called by com.apple.security.sandbox at 0xfffffff00a92cdb8 with x0=0."
-    },
-    {
-      "original": "0xfffffe000b35ad2c",
-      "original_size": 220,
-      "original_sha256": "0310fea6a42438d49211a970087fb77f3911f07126e8da76a50aaa25a740919e",
-      "native_symbol": "__ZN9IOService19copyMatchingServiceEP12OSDictionary",
-      "evidence": "24B156 com.apple.kernel 0xb35ad2c (size 0xdc): copyMatchingService(matching). Locks the IOService notification lock (fast-path casa at +8/+24, unlock at +32), calls 0xfffffe000b34bd9c copyExistingServices(matching, kIOServiceMatchedState=4, kIONotifyOnce=0), then unlocks and returns the service. Matches IOService::copyMatchingService in iokit/Kernel/IOService.cpp:6410 and native __ZN9IOService19copyMatchingServiceEP12OSDictionary at 0xfffffff007ac03f0. Called by com.apple.security.sandbox at 0xfffffff00a92d7a4 with x0=matching dictionary."
-    },
-    {
-      "original": "0xfffffe000b3da184",
-      "original_size": 56,
-      "original_sha256": "cd4b5b7f4c0f3a63750d1ac3f38b041e3e6e07b807fafb230b43e9c13677c163",
-      "native_symbol": "__ZN12IOUserClient23registerFilterCallbacksEPK19io_filter_callbacksm",
-      "evidence": "24B156 com.apple.kernel 0xb3da184 (size 0x44): IOUserClient::registerFilterCallbacks(callbacks,size) exactly as iokit/Kernel/IOUserClient.cpp:6857: size<24 returns kIOReturnBadArgument (0xe00002c2), otherwise OSCompareAndSwapPtr(NULL, callbacks, &gIOUCFilterCallbacks) and returns kIOReturnBusy (0xe00002d5) on failure. Native at 0xfffffff007b40ac4. Called by sandbox at 0xfffffff00a92d864 with its 3-hook io_filter_callbacks struct (x1=0x18)."
-    },
-    {
-      "original": "0xfffffe000ac267c0",
-      "original_size": 152,
-      "original_sha256": "d01032ab7ed7f385ddecdb98103a8451b097e3d050f1d198ac87d690007678a0",
-      "native_symbol": "_lck_rw_lock_shared",
-      "evidence": "24B156 com.apple.kernel 0xac267c0 (size 0x98): read-lock acquire. Checks lck_rw flags bit 6 and the preemption level at TPIDR_EL1+448 (inlined get_preemption_level), panics with the lck_rw preemption diagnostic otherwise, then atomically takes the shared lock; matches native _lck_rw_lock_shared (alias _IORWLockRead) at 0xfffffff00733f188. Called by com.apple.security.sandbox at 0xfffffff00a940ac0 with x0=lock."
-    },
-    {
-      "original": "0xfffffe000ac7be28",
-      "original_size": 440,
-      "original_sha256": "7b9c11246c877d02f35579751dc7770fc893e3136f2342ee2b8df1651bc603f0",
-      "native_symbol": "_thread_call_enter1",
-      "evidence": "24B156 com.apple.kernel 0xac7be28: thread_call_enter1 body; loads thread_call flags at +88 and +66, unlinks/reprograms the pending thread call and returns whether it was already pending. Matches native _thread_call_enter1 at 0xfffffff007394650. Called by AMFI at 0xfffffff00927e310."
-    },
-    {
-      "original": "0xfffffe000ac7be1c",
-      "original_size": 12,
-      "original_sha256": "74dc7686bd7175edbf3f63240a019a9039612d428efb370d20e32dddf0a0c811",
-      "native_symbol": "_thread_call_enter",
-      "evidence": "24B156 com.apple.kernel 0xac7be1c (12 bytes): mov x1,#0; b 0xfffffe000ac7be28; matches native _thread_call_enter at 0xfffffff007394648 which tail-calls _thread_call_enter1 with x1=0."
-    },
-    {
-      "original": "0xfffffe000b0fd72c",
-      "original_size": 224,
-      "original_sha256": "0f34b3d86b2732805bb8d5bd293d17043bb8bf266def106cf89e335140903608",
-      "native_symbol": "_ktriage_register_subsystem_strings",
-      "evidence": "24B156 com.apple.kernel 0xb0fd72c (size 0xe0): validates w0 in [10,18] and x1 non-null (returns 0x16 otherwise), then locks the ktriage subsystem lock and writes the subsystem id/uuid pair at 0x7c... array. Matches native _ktriage_register_subsystem_strings at 0xfffffff00784a864. Called by com.apple.filesystems.apfs at 0xfffffff00a9cd804 (x0=7, x1=descriptor)."
-    },
-    {
-      "original": "0xfffffe000ae57c64",
-      "original_size": 336,
-      "original_sha256": "4bfe796e059f37be7f059819b16cee0502c6f4de7744a7b63ba8aa78ee5199a6",
-      "native_symbol": "_register_decmpfs_decompressor",
-      "evidence": "24B156 com.apple.kernel 0xae57c64 (size 336): validates compression_type <= 254 and registration non-null, checks (registration->flags | 2) == 3, locks the decompressors rwlock and fills the decompressor slot. Matches native _register_decmpfs_decompressor at 0xfffffff0076079f4. Called by com.apple.AppleFSCompression.AppleFSCompressionTypeZlib at 0xfffffff008bce33c."
-    },
-    {
-      "original": "0xfffffe000b32a6e0",
-      "original_size": 76,
-      "original_sha256": "d9146f030bae6c55f3e074fa39cf7f91b309625c8a14e6b414d77abe83cf86d1",
-      "native_symbol": "_IOMallocZero",
-      "evidence": "24B156 com.apple.kernel 0xb32a6e0 (size 0x4c): zeroing typed allocation. Calls the kalloc_ext path with Z_WAITOK|Z_ZERO (0x4100 plus the IOMalloc tag bits 0x3000000), then bumps the allocation counter at 0x7c... (977?). Matches native _IOMallocZero at 0xfffffff007a9521c (wrapper to IOMalloc_internal with flags 0x1004). Called by com.apple.iokit.IOSurface at 0xfffffff00a390f30."
-    },
-    {
-      "original": "0xfffffe000b3a4b14",
-      "original_size": 60,
-      "original_sha256": "734e517306ca234b291d5bc7cad7575676a7e23c2636378d5860e7aa09710589",
-      "native_symbol": "__ZN25IOGeneralMemoryDescriptor12setOwnershipEP4taskij",
-      "evidence": "24B156 com.apple.kernel 0xb3a4b14 (size 0x3c): IOGeneralMemoryDescriptor::setOwnership(task*, int, int). Rejects kIOMemoryRemote (flags bit 2 at +34) with 0xe00002d9, checks iokit_iomd_setownership_enabled, then tail-calls the IOMemoryDescriptor base implementation with the descriptor and arguments. Native at 0xfffffff007b06358. Called by com.apple.iokit.IOSurface at 0xfffffff00a395670."
-    },
-    {
-      "original": "0xfffffe000b35b93c",
-      "original_size": 260,
-      "original_sha256": "649d4f0f6d131296bc80a5454810464c98f649126bf414c7e721ce844231f5bc",
-      "native_symbol": "__ZN9IOService12nameMatchingEPKcP12OSDictionary",
-      "evidence": "24B156 com.apple.kernel 0xb35b93c (size 0x104): IOService::nameMatching(const char*, OSDictionary*). Converts the C string to an OSSymbol, creates a 2-capacity dictionary if matching is NULL, sets the name-match property key to the symbol, releases the symbol and returns the dictionary. Matches native nameMatching(const char*, OSDictionary*) at 0xfffffff007abfbd4; called by AMFI at 0xfffffff009274ea0 (x0 string, x1 NULL)."
-    },
-    {
-      "original": "0xfffffe000ae59c20",
-      "original_size": 288,
-      "original_sha256": "6e180d9c3be26869619dd3c32658f6b5ac18cd02cc51885a18c6cfda49fcb9d8",
-      "native_symbol": "_decmpfs_init",
-      "evidence": "24B156 com.apple.kernel 0xae59c20 (size 0x120): decmpfs_init. Creates the vfs context, takes the decompressors rwlock, publishes the decmpfs resource via IOServicePublishResource, registers ktriage subsystem 8 and sets the initialized flag. Matches native _decmpfs_init at 0xfffffff00760a214. Called by APFS at 0xfffffff00a9b5a20."
-    },
-    {
-      "original": "0xfffffe000b32b5b0",
-      "original_size": 16,
-      "original_sha256": "7928b6656f52656b1c20a3fba58cf3c7df039a98117015e1c72b65edf283edcf",
-      "native_symbol": "_IOSimpleLockAlloc",
-      "evidence": "24B156 com.apple.kernel 0xb32b5b0 (16 bytes): bti c; adrp x8; ldr x0,[x8,#3504]; b lck_spin_alloc_init. Loads the global IOKit lock group and tail-calls _lck_spin_alloc_init; matches native _IOSimpleLockAlloc at 0xfffffff007a9b5c0. Called by IOStorageFamily at 0xfffffff00a357ec0."
-    },
-    {
-      "original": "0xfffffe000b40e534",
-      "original_size": 248,
-      "original_sha256": "f8cdbdd7bc4851da56681e33a6feb6d8272b8dde329fb138243d941a416b1eb0",
-      "native_symbol": "__ZN19IOPerfControlClient15copyWorkContextEv",
-      "evidence": "24B156 com.apple.kernel 0xb40e534 (size 0xf8): IOPerfControlClient::copyWorkContext(). Allocates a new IOPerfControlWorkContext, stores its vtable, calls virtual init at vtable+104, releases it and returns NULL on failure, otherwise returns the context. Matches native copyWorkContext at 0xfffffff007b886ac. Called by com.apple.iokit.IOStorageFamily at 0xfffffff00a358f50."
-    },
-    {
-      "original": "0xfffffe000b40e62c",
-      "original_size": 224,
-      "original_sha256": "7f9f107b4ac2d61de6b303ab3ff95bb32e026f550d7944c69fa419d237ee9408",
-      "native_symbol": "__ZN19IOPerfControlClient29workSubmitAndBeginWithContextEP9IOServiceP8OSObjectPNS_14WorkSubmitArgsEPNS_13WorkBeginArgsE",
-      "evidence": "24B156 com.apple.kernel 0xb40e62c (size 0xb8): IOPerfControlClient::workSubmitAndBeginWithContext(IOService*, OSObject*, WorkSubmitArgs*, WorkBeginArgs*). Calls copyWorkContext first, then submits work and begins it via the returned context. Matches native function at 0xfffffff007b88780. Called by com.apple.iokit.IOStorageFamily at 0xfffffff00a35eb10."
-    },
-    {
-      "original": "0xfffffe000b40ea40",
-      "original_size": 456,
-      "original_sha256": "f3832af18ca284fdd52f25be067b184d4c11a29003769f3e4e4735dee354d53a",
-      "native_symbol": "__ZN19IOPerfControlClient18workEndWithContextEP9IOServiceP8OSObjectPNS_11WorkEndArgsEb",
-      "evidence": "24B156 com.apple.kernel 0xb40ea40: IOPerfControlClient::workEndWithContext(IOService*, OSObject*, WorkEndArgs*, bool). Inline-casts the context to IOPerfControlWorkContext, reads its thread group, invokes the WorkEnd callback on the controller interface with the context args, and updates accounting. Matches native workEndWithContext at 0xfffffff007b88b60. Called by com.apple.iokit.IOStorageFamily at 0xfffffff00a359228."
-    },
-    {
-      "original": "0xfffffe000b32b648",
-      "original_size": 80,
-      "original_sha256": "dfb8c7918d29731e36176d558fe3e59e0a0d5588944b17d4e78e70a3547cd45a",
-      "native_symbol": "_IOSimpleLockFree",
-      "evidence": "24B156 com.apple.kernel 0xb32b648: IOSimpleLockFree with lck_spin_free inlined. Loads the global lock group, clears the lock to the poison pattern, calls lck_grp_deallocate, then kfree_type_impl_internal on the lock. Matches native _IOSimpleLockFree at 0xfffffff007a9b5f8. Called by com.apple.iokit.IOStorageFamily at 0xfffffff00a36d518."
-    },
-    {
-      "original": "0xfffffe000adb8638",
-      "original_size": 16,
-      "original_sha256": "873481dfb338f034ecbabafeedb959db8d9429668c0e6d3b871378eaafa5933a",
-      "native_symbol": "__get_commpage_priv_address",
-      "evidence": "24B156 com.apple.kernel 0xadb8638 (16 bytes): bti c; adrp x8; ldr x0,[x8,#1920]; ret. Returns the global commpage_rw_addr pointer; matches native __get_commpage_priv_address at 0xfffffff007563f70. Called by com.apple.filesystems.apfs at 0xfffffff00aa921f8, which reads the byte at offset 0x13 (CPU capability bit) of the returned commpage."
-    },
-    {
-      "original": "0xfffffe000ada45f8",
-      "original_size": 84,
-      "original_sha256": "228671a29ce3fca20273d1ee481efcc41ea667db47eee1cfec153a6e29b0a0b7",
-      "native_symbol": "_lck_spin_init",
-      "evidence": "24B156 com.apple.kernel 0xada45f8: lck_spin_init. Marks the lock as type 17, clears it, and increments the lock group reference count when a group is supplied; matches native _lck_spin_init at 0xfffffff00754c944. Called by com.apple.filesystems.apfs at 0xfffffff00aa6ffe0."
-    },
-    {
-      "original": "0xfffffe000b32a3a8",
-      "original_size": 8,
-      "original_sha256": "3eb2a0cce38b570f2a296f0f64aefdf64159ae6e19d331e0c58355bcd9f1deb3",
-      "native_symbol": "_IOFreeTypeImpl",
-      "evidence": "24B156 com.apple.kernel 0xb32a3a8: bti c; b 0xfffffe000ac1fcd8 (IOFreeTypeImpl). APFS calls it at 0xfffffff00aa95094 with x0 = kalloc type view (APFS __DATA_CONST 0xfffffff00844b458) and x1 = object pointer, matching IOFreeTypeImpl(kalloc_type_view_t, void*). Native _IOFreeTypeImpl is at 0xfffffff007a9a34c."
-    },
-    {
-      "original": "0xfffffe000b334164",
-      "original_size": 344,
-      "original_sha256": "ec7ec958fa49392b7113b25a592d7075730e630b2db19402699ec13f2ffefbd4",
-      "native_symbol": "__ZN18IORegistryIterator11iterateOverEP15IORegistryEntryPK15IORegistryPlanej",
-      "evidence": "24B156 com.apple.kernel 0xb334164: IORegistryIterator::iterateOver(IORegistryEntry*, IORegistryPlane const*, unsigned int). Saves entry/plane/options, checks them, and allocates an iterator over the given plane with options. Matches native symbol at 0xfffffff007aa3428. Called by com.apple.iokit.IOStorageFamily at 0xfffffff00a367578 with options=2."
-    },
-    {
-      "original": "0xfffffe000ac5f7e0",
-      "original_size": 12,
-      "original_sha256": "ad0a184fdcca3c6ba189fb32d60a5fdceccc117327c1578fe38be676f037cd68",
-      "native_symbol": "_current_task",
-      "evidence": "24B156 com.apple.kernel 0xac5f7e0: bti c; mrs x0, TPIDR_EL1; b _get_threadtask. Equivalent to current_thread() followed by get_threadtask(current_thread); matches native _current_task at 0xfffffff00737c7c8. Called by com.apple.filesystems.apfs at 0xfffffff00aa19dcc."
-    },
-    {
-      "original": "0xfffffe000b35ae08",
-      "original_size": 220,
-      "original_sha256": "87e3cc9c24b1eb5eb5cbb97fd5b4eccd79ecf018a5aa262359b5b911a4146e26",
-      "native_symbol": "__ZN9IOService19copyMatchingServiceEP12OSDictionary",
-      "evidence": "24B156 com.apple.kernel 0xb35ae08: IOService::copyMatchingService(OSDictionary*). Acquires the notification lock (owner-thread recursive lock), calls copyExistingServices(matching, kIOServiceMatchedState=4, kIONotifyOnce=1), unlocks and returns the retained service. Matches native copyMatchingService at 0xfffffff007ac6574. The neighboring 0xb35ad2c is getMatchingServices (no kIONotifyOnce). Called by com.apple.filesystems.apfs at 0xfffffff00a9bedc4."
     }
   ],
   "data": [
