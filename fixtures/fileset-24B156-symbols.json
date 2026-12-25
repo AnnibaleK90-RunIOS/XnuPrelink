@@ -3263,6 +3263,13 @@
       "original_sha256": "ad0a184fdcca3c6ba189fb32d60a5fdceccc117327c1578fe38be676f037cd68",
       "native_symbol": "_current_task",
       "evidence": "24B156 com.apple.kernel 0xac5f7e0: bti c; mrs x0, TPIDR_EL1; b _get_threadtask. Equivalent to current_thread() followed by get_threadtask(current_thread); matches native _current_task at 0xfffffff00737c7c8. Called by com.apple.filesystems.apfs at 0xfffffff00aa19dcc."
+    },
+    {
+      "original": "0xfffffe000b35ae08",
+      "original_size": 220,
+      "original_sha256": "87e3cc9c24b1eb5eb5cbb97fd5b4eccd79ecf018a5aa262359b5b911a4146e26",
+      "native_symbol": "__ZN9IOService19copyMatchingServiceEP12OSDictionary",
+      "evidence": "24B156 com.apple.kernel 0xb35ae08: IOService::copyMatchingService(OSDictionary*). Acquires the notification lock (owner-thread recursive lock), calls copyExistingServices(matching, kIOServiceMatchedState=4, kIONotifyOnce=1), unlocks and returns the retained service. Matches native copyMatchingService at 0xfffffff007ac6574. The neighboring 0xb35ad2c is getMatchingServices (no kIONotifyOnce). Called by com.apple.filesystems.apfs at 0xfffffff00a9bedc4."
     }
   ],
   "data": [
