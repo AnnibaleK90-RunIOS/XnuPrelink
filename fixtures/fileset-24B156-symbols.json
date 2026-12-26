@@ -3511,6 +3511,12 @@
       "native_symbol": "_kernel_task",
       "addend": 0,
       "evidence": "24B156: kernel_task (task_t) variable. APFS apfs_vfsop_mount checks current_task() against this variable (ldr GOT 0x844f490 -> 0xfffffe0007f05d50; ldr x8,[x8]; cmp current_task, x8) and refuses root mount when unequal. Mapping required so the APFS GOT slot is relocated to native _kernel_task."
+    },
+    {
+      "original": "0xfffffe0007f08fa8",
+      "native_symbol": "_kernproc",
+      "addend": 0,
+      "evidence": "24B156: kernproc (proc_t) global. current_proc at 0xfffffe000b2b9f54 loads it through ADRP page 0xfffffe0007f08000 + 0xfa8; mapping required so references from kern_proc/kern_syscall paths are relocated to native _kernproc."
     }
   ],
   "sites": [
