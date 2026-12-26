@@ -1767,6 +1767,13 @@
       "evidence": "24B156: tests proc flag bit 0x2 at +1096 and returns &p->task (+1896) or NULL."
     },
     {
+      "original": "0xfffffe000b14a34c",
+      "original_size": 148,
+      "original_sha256": "f51adc799e7fe9e1014e5edc8a55630ad475c86dabf4f24fbdaf7b9f44c7e320",
+      "native_symbol": "_proc_syscall_filter_mask",
+      "evidence": "24B156 com.apple.kernel 0xfffffe000b14a34c (148 bytes): proc_syscall_filter_mask. Validates p_proc_ro and returns pr->syscall_filter_mask; matches native _proc_syscall_filter_mask at 0xfffffff00789cf78."
+    },
+    {
       "original": "0xfffffe000b14a474",
       "original_size": 32,
       "original_sha256": "2d767a25cad584c24f27d6565f9ff59e7702746ebe2d621f27345f5824766931",
