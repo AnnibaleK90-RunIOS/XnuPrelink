@@ -3342,6 +3342,13 @@
       "evidence": "24B156 com.apple.kernel 0xfffffe000ae39018 (164 bytes): vfs_setflags. ORs the supplied flags into mnt_flag under the mount flag lock; matches native _vfs_setflags. APFS calls it through GOT slot 0xfffffe000844f080 just after publishing the mounted volume."
     },
     {
+      "original": "0xfffffe000adecaf0",
+      "original_size": 12,
+      "original_sha256": "0e13a1cf4f9f3e6ab86a77382c23b0723d868488b382271128aefac3bd6840f9",
+      "native_symbol": "_cache_lookup",
+      "evidence": "24B156 com.apple.kernel 0xfffffe000adecaf0 (12 bytes): cache_lookup thunk bti c; mov w3,#0; b cache_lookup_ext; matches native _cache_lookup at 0xfffffff0075af610. APFS calls it through GOT slot 0xfffffe000844e630 while resolving the mounted volume root."
+    },
+    {
       "original": "0xfffffe000ae11b74",
       "original_size": 196,
       "original_sha256": "fb357ee0aef22a224e462844200e78ec9c6fd88dc0ac03a3073a28e3fdb51842",
