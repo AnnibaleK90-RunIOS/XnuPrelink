@@ -3342,6 +3342,13 @@
       "evidence": "24B156 com.apple.kernel 0xfffffe000b149620 (48 bytes): proc_selfppid. Reads current_thread_ro()->tro_proc, substitutes kernproc when null, and returns p_ppid; matches native _proc_selfppid at 0xfffffff00789a978. APFS calls it through GOT slot 0xfffffe000844ec68 during mountroot."
     },
     {
+      "original": "0xfffffe000b1498a8",
+      "original_size": 168,
+      "original_sha256": "fc500fdb8c8787e5bb25e060de94cd1e2dbf2f30ac76941d8c0c645c4c9ba1c3",
+      "native_symbol": "_proc_platform",
+      "evidence": "24B156 com.apple.kernel 0xfffffe000b1498a8 (168 bytes): proc_platform. Checks NULL, validates proc->p_ro, returns p_platform_data.p_platform (or -1); matches native _proc_platform at 0xfffffff00789bb98."
+    },
+    {
       "original": "0xfffffe000b149ecc",
       "original_size": 104,
       "original_sha256": "64b1c914df4316934b35490bc799e6137092294e9164f3ff1e476f0f7b13776e",
