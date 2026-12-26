@@ -1977,6 +1977,13 @@
       "evidence": "bsd/kern/kern_codesigning.c order between _enable_developer_mode and _developer_mode_state; TXM selector 31 (DeveloperModeToggle) with state=0"
     },
     {
+      "original": "0xfffffe000b187148",
+      "original_size": 28,
+      "original_sha256": "74c697bd3f7eb55e56a2c09edd5b359e769b5bdf973f0c943ef3deefe7ef2989",
+      "native_symbol": "_developer_mode_state",
+      "evidence": "24B156 com.apple.kernel 0xfffffe000b187148 (28 bytes): developer_mode_state. Returns false when the developer_mode_enabled pointer is null, otherwise its low bit; matches native _developer_mode_state. Called from the early security/AMFI path after APFS root authorization."
+    },
+    {
       "original": "0xfffffe000b187164",
       "original_size": 68,
       "original_sha256": "55e84114388efffbc6835cfcdee6845881e612c8a2b906a0bcf08ea54a8d28f1",
