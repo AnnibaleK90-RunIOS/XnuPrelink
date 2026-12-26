@@ -864,6 +864,13 @@
       "evidence": "24B156: matching callee, data ref, and string against ref _buf_bawrite."
     },
     {
+      "original": "0xfffffe000ade7cdc",
+      "original_size": 288,
+      "original_sha256": "dc94e6d8a023b6f4dd7334da49e516a960f3818cfe38c6670fb5825901fdece3",
+      "native_symbol": "_buf_biowait",
+      "evidence": "24B156 com.apple.kernel 0xfffffe000ade7cdc (288 bytes): buf_biowait; waits on buffer I/O completion using the buf_biowait sleep channel and buf mutex, returns 0/4/5; matches native _buf_biowait. APFS reaches it through its local PLT GOT slot at 0xfffffe000844e4e0 during mountroot."
+    },
+    {
       "original": "0xfffffe000ade8ab4",
       "original_size": 428,
       "original_sha256": "3085594c04c7faba9fafc5393163a191d4c66f836d794d0513929b1045698140",
@@ -932,6 +939,13 @@
       "original_sha256": "2e793159adb1678203de15545bdbc03378ff212363a3db2d825e51ce64106004",
       "native_symbol": "_vnode_hold",
       "evidence": "24B156: 1 matching callee + 2 matching strings against ref _vnode_hold."
+    },
+    {
+      "original": "0xfffffe000ae04fe4",
+      "original_size": 216,
+      "original_sha256": "da173a057f5a1be80f89aac86ed0488f8835688dcbbb45cff00a8f8864b5f021",
+      "native_symbol": "_vnode_put",
+      "evidence": "24B156 com.apple.kernel 0xfffffe000ae04fe4 (280 bytes): vnode_put. Locks the vnode iocount/lock state, updates the iocount, and finishes through vnode_put_internal_locked / vnode_drop_internal; matches native _vnode_put at 0xfffffff0075c328c. APFS reaches it through local PLT GOT slot 0xfffffe000844f278 from apfs_vfsop_mountroot's vnode teardown path."
     },
     {
       "original": "0xfffffe000ae089e4",
@@ -1898,6 +1912,13 @@
       "original_sha256": "23012677c2ffbe536e69b3d9dfc0a36d4c08a43c6f2e2051eea1823f5ab8fd9b",
       "native_symbol": "_microuptime",
       "evidence": "24B156: 80B exact size match; exact seqlock loop reading timebase against ref _microuptime."
+    },
+    {
+      "original": "0xfffffe000b185cf8",
+      "original_size": 64,
+      "original_sha256": "1924d52c9168f80058dfd4ce0cb52684e565cd6318caaf5b2580423600d1fd95",
+      "native_symbol": "_nanotime",
+      "evidence": "24B156 com.apple.kernel 0xfffffe000b185cf8 (64 bytes): nanotime. Calls the calendar-time helper with a stack timeval pair, then stores the 64-bit seconds and 64-bit nanoseconds into the caller's timespec; matches native _nanotime at 0xfffffff0078d91f4. APFS reaches it through its local PLT GOT slot at 0xfffffe000844ebb0."
     },
     {
       "original": "0xfffffe000b185fb8",
@@ -3291,20 +3312,6 @@
       "original_sha256": "90e3f4c4a087bfe8a7b45067ee978096a828e21ddb92d8a30edce0c33cd832c2",
       "native_symbol": "_SecureDTLookupEntry",
       "evidence": "24B156 com.apple.kernel 0xb4a6330 (size 0x298): device-tree path lookup. Splits the path at \"/\" into a 63-byte stack buffer, checks node bounds against the SecureDT globals, iterates children through 0xfffffe000b4a611c (_SecureDTGetPropertyInternal), strcmp()s child names and returns the matching entry. Matches native _SecureDTLookupEntry at 0xfffffff007bb2c08. Called by AMFI at 0xfffffff0092748bc."
-    },
-    {
-      "original": "0xfffffe000ade7cdc",
-      "original_size": 288,
-      "original_sha256": "dc94e6d8a023b6f4dd7334da49e516a960f3818cfe38c6670fb5825901fdece3",
-      "native_symbol": "_buf_biowait",
-      "evidence": "24B156 com.apple.kernel 0xfffffe000ade7cdc (288 bytes): buf_biowait; waits on buffer I/O completion using the buf_biowait sleep channel and buf mutex, returns 0/4/5; matches native _buf_biowait. APFS reaches it through its local PLT GOT slot at 0xfffffe000844e4e0 during mountroot."
-    },
-    {
-      "original": "0xfffffe000ae04fe4",
-      "original_size": 216,
-      "original_sha256": "da173a057f5a1be80f89aac86ed0488f8835688dcbbb45cff00a8f8864b5f021",
-      "native_symbol": "_vnode_put",
-      "evidence": "24B156 com.apple.kernel 0xfffffe000ae04fe4 (280 bytes): vnode_put. Locks the vnode iocount/lock state, updates the iocount, and finishes through vnode_put_internal_locked / vnode_drop_internal; matches native _vnode_put at 0xfffffff0075c328c. APFS reaches it through local PLT GOT slot 0xfffffe000844f278 from apfs_vfsop_mountroot's vnode teardown path."
     }
   ],
   "data": [
