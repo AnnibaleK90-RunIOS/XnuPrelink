@@ -3340,6 +3340,13 @@
       "original_sha256": "3c18e400f0d077bf1deb723688f16a06349abbb45ec6ab12c8725922904b1c77",
       "native_symbol": "_vfs_setflags",
       "evidence": "24B156 com.apple.kernel 0xfffffe000ae39018 (164 bytes): vfs_setflags. ORs the supplied flags into mnt_flag under the mount flag lock; matches native _vfs_setflags. APFS calls it through GOT slot 0xfffffe000844f080 just after publishing the mounted volume."
+    },
+    {
+      "original": "0xfffffe000ae11b74",
+      "original_size": 196,
+      "original_sha256": "fb357ee0aef22a224e462844200e78ec9c6fd88dc0ac03a3073a28e3fdb51842",
+      "native_symbol": "_vfs_setlocklocal",
+      "evidence": "24B156 com.apple.kernel 0xfffffe000ae11b74 (196 bytes): vfs_setlocklocal. Sets MNTK_LOCK_LOCAL under the mount spinlock and walks the mount with setlocklocal_callback to mark VLOCKLOCAL; matches native _vfs_setlocklocal. APFS calls it through GOT slot 0xfffffe000844f098 while configuring a mounted volume."
     }
   ],
   "data": [
