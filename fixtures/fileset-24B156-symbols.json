@@ -3391,6 +3391,13 @@
       "evidence": "24B156 com.apple.kernel 0xfffffe000ae56bf0 (24 bytes): decmpfs_cnode_alloc. Loads the decmpfs cnode zone and tail-calls zalloc_ext; matches native _decmpfs_cnode_alloc."
     },
     {
+      "original": "0xfffffe000ae56c64",
+      "original_size": 164,
+      "original_sha256": "ae62353ad537744649fba58ce84c6fa6249cc253126a1d53dd1b04ea60304923",
+      "native_symbol": "_decmpfs_cnode_init",
+      "evidence": "24B156 com.apple.kernel 0xfffffe000ae56c64 (164 bytes): decmpfs_cnode_init. Zeroes the cnode fields and initializes cached size/state; matches native _decmpfs_cnode_init."
+    },
+    {
       "original": "0xfffffe000b10c98c",
       "original_size": 208,
       "original_sha256": "83c0939adfee8fb1718cb789a04c53c4a54649995bc857adbc0890a2f8d6bec7",
