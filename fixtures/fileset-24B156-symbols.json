@@ -3301,8 +3301,8 @@
     },
     {
       "original": "0xfffffe000ae04fe4",
-      "original_size": 280,
-      "original_sha256": "3a856a98b787f1014236e321cc55bcdd69425b434029c62cb4877178550558c6",
+      "original_size": 216,
+      "original_sha256": "da173a057f5a1be80f89aac86ed0488f8835688dcbbb45cff00a8f8864b5f021",
       "native_symbol": "_vnode_put",
       "evidence": "24B156 com.apple.kernel 0xfffffe000ae04fe4 (280 bytes): vnode_put. Locks the vnode iocount/lock state, updates the iocount, and finishes through vnode_put_internal_locked / vnode_drop_internal; matches native _vnode_put at 0xfffffff0075c328c. APFS reaches it through local PLT GOT slot 0xfffffe000844f278 from apfs_vfsop_mountroot's vnode teardown path."
     }
