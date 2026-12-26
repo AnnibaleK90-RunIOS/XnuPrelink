@@ -3312,6 +3312,13 @@
       "original_sha256": "90e3f4c4a087bfe8a7b45067ee978096a828e21ddb92d8a30edce0c33cd832c2",
       "native_symbol": "_SecureDTLookupEntry",
       "evidence": "24B156 com.apple.kernel 0xb4a6330 (size 0x298): device-tree path lookup. Splits the path at \"/\" into a 63-byte stack buffer, checks node bounds against the SecureDT globals, iterates children through 0xfffffe000b4a611c (_SecureDTGetPropertyInternal), strcmp()s child names and returns the matching entry. Matches native _SecureDTLookupEntry at 0xfffffff007bb2c08. Called by AMFI at 0xfffffff0092748bc."
+    },
+    {
+      "original": "0xfffffe000b1495e0",
+      "original_size": 64,
+      "original_sha256": "eb664118765b940a2e6841652e95bdc26aa8fd597a1bf959e2c15f90caaed7c0",
+      "native_symbol": "_proc_selfpid",
+      "evidence": "24B156 com.apple.kernel 0xfffffe000b1495e0 (64 bytes): proc_selfpid. Loads current_thread_ro()->tro_proc, maps NULL to kernproc, returns 0 for kernproc and p->p_pid otherwise; matches native _proc_selfpid at 0xfffffff00789a940. APFS reaches it through local PLT GOT slot 0xfffffe000844ec60."
     }
   ],
   "data": [
