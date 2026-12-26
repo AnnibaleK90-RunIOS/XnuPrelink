@@ -1403,6 +1403,13 @@
       "evidence": "24B156: bti c; ldr w0, [x0, #4]; ret; immediately before _decmpfs_validate_compressed_file; exact match to ref."
     },
     {
+      "original": "0xfffffe000ae57590",
+      "original_size": 1088,
+      "original_sha256": "a5cc29bbf4809dbbc017f9162377a350da8e0266c585b19d7eb26a7839dc35a7",
+      "native_symbol": "_decmpfs_file_is_compressed",
+      "evidence": "24B156 com.apple.kernel 0xfffffe000ae57590 (1088 bytes): decmpfs_file_is_compressed. Rejects named streams, consults cached cnode state, and inspects the compressed-file header; matches native _decmpfs_file_is_compressed."
+    },
+    {
       "original": "0xfffffe000ae56f40",
       "original_size": 344,
       "original_sha256": "5d94b06693dd8080ab3e3104859ce596c17131b7c4352663cee45f168b84dd83",
