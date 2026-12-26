@@ -1144,6 +1144,13 @@
       "evidence": "24B156 Darwin 26/27 KPI: directly between vfs_context_ignores_content_protection and vfs_context_get_special_port; same proc lookup testing p_vfs_iopolicy bit 15 (0x8000)."
     },
     {
+      "original": "0xfffffe000ae3abd8",
+      "original_size": 112,
+      "original_sha256": "76d338fd9e260bb111ee87a0b2a0c9e8abf0018d89d65c7b959bcb3050d570d5",
+      "native_symbol": "_vfs_context_create",
+      "evidence": "24B156 com.apple.kernel 0xfffffe000ae3abd8 (112 bytes): vfs_context_create. Allocates KT_VFS_CONTEXT with Z_WAITOK|Z_ZERO|Z_NOFAIL, uses vfs_context_current() when ctx==NULL, copies the 16-byte context, and takes kauth_cred_ref when cred is valid; matches native _vfs_context_create at 0xfffffff0075f53a8. APFS reaches it through its local PLT GOT slot at 0xfffffe000844ef58 just after apfs mountroot opens the root device."
+    },
+    {
       "original": "0xfffffe000ae3ae4c",
       "original_size": 12,
       "original_sha256": "91fe54c083eb0b9168494a7cca1b46d068b795c7ba94ea2e14d0c8f9d165b9d5",
