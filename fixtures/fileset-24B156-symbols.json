@@ -3333,6 +3333,13 @@
       "original_sha256": "64b1c914df4316934b35490bc799e6137092294e9164f3ff1e476f0f7b13776e",
       "native_symbol": "_proc_selfname",
       "evidence": "24B156 com.apple.kernel 0xfffffe000b149ecc (104 bytes): proc_selfname. bzero(buf,size), gets current_proc(), copies p_name with size capped at 33 via strlcpy; matches native _proc_selfname at 0xfffffff00789c328. APFS reaches it via GOT slot 0xfffffe000844ec58 during mountroot."
+    },
+    {
+      "original": "0xfffffe000ae39018",
+      "original_size": 164,
+      "original_sha256": "3c18e400f0d077bf1deb723688f16a06349abbb45ec6ab12c8725922904b1c77",
+      "native_symbol": "_vfs_setflags",
+      "evidence": "24B156 com.apple.kernel 0xfffffe000ae39018 (164 bytes): vfs_setflags. ORs the supplied flags into mnt_flag under the mount flag lock; matches native _vfs_setflags. APFS calls it through GOT slot 0xfffffe000844f080 just after publishing the mounted volume."
     }
   ],
   "data": [
