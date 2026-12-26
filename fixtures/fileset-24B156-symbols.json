@@ -3384,6 +3384,13 @@
       "evidence": "24B156 com.apple.kernel 0xfffffe000ae11b74 (196 bytes): vfs_setlocklocal. Sets MNTK_LOCK_LOCAL under the mount spinlock and walks the mount with setlocklocal_callback to mark VLOCKLOCAL; matches native _vfs_setlocklocal. APFS calls it through GOT slot 0xfffffe000844f098 while configuring a mounted volume."
     },
     {
+      "original": "0xfffffe000ae56bf0",
+      "original_size": 24,
+      "original_sha256": "d52cd93f5837b8137e204665e84c938d330f1e50590f58e892ec8d8da153e50c",
+      "native_symbol": "_decmpfs_cnode_alloc",
+      "evidence": "24B156 com.apple.kernel 0xfffffe000ae56bf0 (24 bytes): decmpfs_cnode_alloc. Loads the decmpfs cnode zone and tail-calls zalloc_ext; matches native _decmpfs_cnode_alloc."
+    },
+    {
       "original": "0xfffffe000b10c98c",
       "original_size": 208,
       "original_sha256": "83c0939adfee8fb1718cb789a04c53c4a54649995bc857adbc0890a2f8d6bec7",
