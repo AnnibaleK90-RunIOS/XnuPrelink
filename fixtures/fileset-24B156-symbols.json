@@ -3343,8 +3343,8 @@
     },
     {
       "original": "0xfffffe000b1498a8",
-      "original_size": 168,
-      "original_sha256": "fc500fdb8c8787e5bb25e060de94cd1e2dbf2f30ac76941d8c0c645c4c9ba1c3",
+      "original_size": 164,
+      "original_sha256": "1d61d11ccdd4adf4ac6bcc1f5b50cc53504b32fab1b9d27dbfa993204481fc52",
       "native_symbol": "_proc_platform",
       "evidence": "24B156 com.apple.kernel 0xfffffe000b1498a8 (168 bytes): proc_platform. Checks NULL, validates proc->p_ro, returns p_platform_data.p_platform (or -1); matches native _proc_platform at 0xfffffff00789bb98."
     },
