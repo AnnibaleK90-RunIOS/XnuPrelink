@@ -3326,6 +3326,13 @@
       "original_sha256": "686cb39dc7fe7e56a44c49eb36e93b5ef6c63a746bda785fc50713f965caf1f4",
       "native_symbol": "_proc_selfppid",
       "evidence": "24B156 com.apple.kernel 0xfffffe000b149620 (48 bytes): proc_selfppid. Reads current_thread_ro()->tro_proc, substitutes kernproc when null, and returns p_ppid; matches native _proc_selfppid at 0xfffffff00789a978. APFS calls it through GOT slot 0xfffffe000844ec68 during mountroot."
+    },
+    {
+      "original": "0xfffffe000b149ecc",
+      "original_size": 104,
+      "original_sha256": "64b1c914df4316934b35490bc799e6137092294e9164f3ff1e476f0f7b13776e",
+      "native_symbol": "_proc_selfname",
+      "evidence": "24B156 com.apple.kernel 0xfffffe000b149ecc (104 bytes): proc_selfname. bzero(buf,size), gets current_proc(), copies p_name with size capped at 33 via strlcpy; matches native _proc_selfname at 0xfffffff00789c328. APFS reaches it via GOT slot 0xfffffe000844ec58 during mountroot."
     }
   ],
   "data": [
