@@ -1165,6 +1165,13 @@
       "evidence": "24B156 com.apple.kernel 0xfffffe000ae3abd8 (112 bytes): vfs_context_create. Allocates KT_VFS_CONTEXT with Z_WAITOK|Z_ZERO|Z_NOFAIL, uses vfs_context_current() when ctx==NULL, copies the 16-byte context, and takes kauth_cred_ref when cred is valid; matches native _vfs_context_create at 0xfffffff0075f53a8. APFS reaches it through its local PLT GOT slot at 0xfffffe000844ef58 just after apfs mountroot opens the root device."
     },
     {
+      "original": "0xfffffe000ae3ad8c",
+      "original_size": 12,
+      "original_sha256": "9fcbec5ba9d4cd1b8de60e0813dae8650688a26cc695aa7539228f3d9981b206",
+      "native_symbol": "_vfs_context_kernel",
+      "evidence": "24B156 com.apple.kernel 0xfffffe000ae3ad8c (12 bytes): vfs_context_kernel. Returns &vfs_context0; matches native _vfs_context_kernel at 0xfffffff0075f6628. APFS calls it through GOT slot 0xfffffe000843ac28 while mounting the root filesystem."
+    },
+    {
       "original": "0xfffffe000ae3ad9c",
       "original_size": 176,
       "original_sha256": "14e1723c871b1ccc184377efc544d6ef2982eca34a217e941cd2b36c74d4ceef",
