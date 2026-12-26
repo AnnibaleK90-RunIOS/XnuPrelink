@@ -3417,6 +3417,13 @@
       "original_sha256": "83c0939adfee8fb1718cb789a04c53c4a54649995bc857adbc0890a2f8d6bec7",
       "native_symbol": "_kauth_cred_unref",
       "evidence": "24B156 com.apple.kernel 0xfffffe000b10c98c (208 bytes): kauth_cred_unref. Stores NOCRED through credp, decrements the ucred_rw refcount and retires on the last reference; matches native _kauth_cred_unref."
+    },
+    {
+      "original": "0xfffffe000ae09ac0",
+      "original_size": 168,
+      "original_sha256": "e2c5d7d968e5ce5dd622c11876268037eec1d6181a52b5a2f94c89d759147f28",
+      "native_symbol": "_vnode_getwithvid",
+      "evidence": "24B156 com.apple.kernel 0xfffffe000ae09ac0 (168 bytes): vnode_getwithvid. Takes the vnode lock, calls vnode_getiocount(vp, vid, 0x828), unlocks and returns its result; matches native _vnode_getwithvid at 0xfffffff0075c9774."
     }
   ],
   "data": [
