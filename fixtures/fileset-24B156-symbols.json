@@ -3405,6 +3405,13 @@
       "evidence": "24B156 com.apple.kernel 0xfffffe000ae56c64 (164 bytes): decmpfs_cnode_init. Zeroes the cnode fields and initializes cached size/state; matches native _decmpfs_cnode_init."
     },
     {
+      "original": "0xfffffe000b15fdfc",
+      "original_size": 8,
+      "original_sha256": "224d4df0836ae187285a713f6eab38d506f106d5205135a58ab1548d5684fce9",
+      "native_symbol": "_uiomove",
+      "evidence": "24B156 com.apple.kernel 0xfffffe000b15fdfc (8 bytes): uiomove thunk bti c; b 0xfffffe000b15fe04 (uiomove64); matches native _uiomove thunk at 0xfffffff0078b032c."
+    },
+    {
       "original": "0xfffffe000b10c98c",
       "original_size": 208,
       "original_sha256": "83c0939adfee8fb1718cb789a04c53c4a54649995bc857adbc0890a2f8d6bec7",
